@@ -1,1068 +1,789 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>☕ Vaquinha do Café - Controle Mensal</title>
-  <meta name="description" content="Controle mensal da vaquinha do café: pagamentos, pendentes, férias e chave PIX do mês." />
-  <meta name="theme-color" content="#451a03" />
-  <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Vaquinha Café" />
-
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: { extend: { fontFamily: {
-        sans: ['Inter','-apple-system','BlinkMacSystemFont','Segoe UI','Roboto','sans-serif'],
-        mono: ['ui-monospace','SFMono-Regular','Menlo','Monaco','Consolas','monospace']
-      } } }
-    };
-  </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <style>
-    html.dark body { background-color:#0f172a; color:#f8fafc; }
-    html:not(.dark) body { background-color:#f8fafc; color:#0f172a; }
-    html { scroll-behavior:smooth; }
-    body { padding-bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
-    @media (min-width:768px){ body{ padding-bottom:0; } }
-    .bottom-nav { padding-bottom: env(safe-area-inset-bottom); }
-    ::-webkit-scrollbar{width:6px;height:6px}
-    ::-webkit-scrollbar-track{background:transparent}
-    ::-webkit-scrollbar-thumb{background:rgba(148,163,184,.35);border-radius:9999px}
-    section[id], header[id]{ scroll-margin-top: 7.5rem; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16a34a">
+<title>Tarefas Diárias</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+:root{--green:#16a34a;--green2:#22c55e;--blue:#38bdf8;--bg:#f6f7fb;--card:#fff;--text:#17202a;--muted:#6b7280;--border:#e5e7eb;--amber:#fef3c7;--amber-t:#92400e;--red:#fee2e2;--red-t:#b91c1c}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+button,input,select{font:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px 40px}
+.top{background:linear-gradient(135deg,var(--green),var(--green2) 55%,var(--blue));color:#fff;margin:0 -14px;padding:18px 18px 16px;border-radius:0 0 26px 26px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:50px;height:50px;border-radius:16px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:26px;flex:0 0 50px}
+.brand b{font-size:21px;display:block;line-height:1.1}.brand small{opacity:.93}
+.top-actions{margin-left:auto;display:flex;gap:8px}
+.iconbtn{border:0;border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.22);color:#fff;font-weight:800;cursor:pointer}
+.card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:18px;margin-top:16px;box-shadow:0 4px 16px rgba(15,23,42,.04)}
+h2{margin:0 0 6px;font-size:19px}h3{margin:0 0 6px;font-size:16px}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}
+label{display:block;font-size:13px;font-weight:700;margin-top:12px}
+input,select{width:100%;margin-top:6px;padding:13px;border-radius:12px;border:1px solid var(--border);background:#f9fafc;color:var(--text)}
+.btn{border:0;border-radius:13px;padding:13px 16px;font-weight:800;cursor:pointer;background:var(--green);color:#fff}
+.btn.secondary{background:#eef2f7;color:#334155}.btn.danger{background:var(--red);color:var(--red-t)}.btn.amber{background:var(--amber);color:var(--amber-t)}
+.btn.block{width:100%;margin-top:14px}.btn.small{padding:9px 11px;font-size:13px;border-radius:11px}
+.linkbtn{background:none;border:0;color:var(--green);font-weight:800;cursor:pointer;padding:8px}
+.error{background:var(--red);color:var(--red-t);border-radius:12px;padding:11px 13px;margin-top:12px;font-size:14px}
+.success{background:#dcfce7;color:#166534;border-radius:12px;padding:11px 13px;margin-top:12px;font-size:14px}
+.profiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:14px}
+.profile{border:2px solid var(--border);background:#fff;border-radius:20px;padding:20px 10px;cursor:pointer;text-align:center}
+.profile .avatar{font-size:44px;display:block}.profile b{display:block;margin-top:8px}
+.hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.ring{position:relative;width:132px;height:132px;flex:0 0 132px}.ring svg{transform:rotate(-90deg)}
+.ringtxt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ringtxt b{font-size:29px}.ringtxt small{color:var(--muted)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.stat{background:#f8fafc;border:1px solid var(--border);border-radius:14px;padding:11px}.stat b{display:block;font-size:18px}.stat small{color:var(--muted)}
+.period{font-weight:900;margin:20px 2px 9px;display:flex;justify-content:space-between}.period span{color:var(--muted);font-size:12px;font-weight:700}
+.task{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:#fff;border:2px solid var(--border);border-radius:17px;padding:13px;margin-bottom:10px;cursor:pointer;color:var(--text)}
+.task .ico{width:46px;height:46px;border-radius:14px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-size:23px;flex:0 0 46px}
+.tt{flex:1;min-width:0}.tt b{display:block}.tt small{color:var(--muted)}
+.badge{font-size:11px;font-weight:900;border-radius:999px;padding:7px 9px;white-space:nowrap}
+.b-pend{background:#eef2f7;color:#64748b}.b-wait{background:var(--amber);color:var(--amber-t)}.b-ok{background:#dcfce7;color:#166534}
+.task.wait{border-color:#fcd34d}.task.ok{border-color:#86efac}
+.row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--border)}.row:last-child{border-bottom:0}
+.row .ico{width:42px;height:42px;border-radius:13px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-size:21px;flex:0 0 42px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.chip{border:1px solid var(--border);background:#f8fafc;border-radius:999px;padding:9px 12px;font-size:13px;font-weight:800;cursor:pointer;color:var(--text)}
+.chip.on{background:var(--green);border-color:var(--green);color:#fff}
+.grid-icons{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:12px}
+@media(min-width:560px){.grid-icons{grid-template-columns:repeat(6,1fr)}}
+.pick{border:2px solid var(--border);background:#f8fafc;border-radius:15px;padding:10px 3px;cursor:pointer;text-align:center;color:var(--text)}
+.pick span{display:block;font-size:25px}.pick small{font-size:10px;color:var(--muted);display:block;margin-top:4px;line-height:1.2}
+.pick.on{border-color:var(--green);background:#f0fdf4}
+.switchrow{display:flex;align-items:center;gap:12px;margin-top:16px;background:#f8fafc;border:1px solid var(--border);border-radius:14px;padding:13px}
+.switchrow input{width:24px;height:24px;margin:0;flex:0 0 24px}
+.bar{height:11px;border-radius:99px;background:#eef2f7;overflow:hidden;margin-top:8px}.fill{height:100%;background:linear-gradient(90deg,var(--green2),var(--blue));transition:width .35s}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;align-items:end;height:104px;margin-top:14px}
+.day{text-align:center;font-size:11px;color:var(--muted)}.col{margin:0 auto 6px;width:24px;max-width:80%;border-radius:8px 8px 4px 4px;background:linear-gradient(180deg,var(--blue),var(--green2));min-height:4px}
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:18px;z-index:50}
+.modal{background:#fff;border-radius:24px;padding:24px;width:100%;max-width:380px;text-align:center}
+.pin-input{text-align:center;font-size:28px;letter-spacing:10px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#17202a;color:#fff;border-radius:999px;padding:12px 18px;font-weight:700;z-index:60;max-width:92vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.nav{display:flex;gap:7px;overflow-x:auto;padding:14px 0 2px}.nav a{white-space:nowrap;text-decoration:none;background:#fff;border:1px solid var(--border);color:var(--text);border-radius:999px;padding:9px 12px;font-size:13px;font-weight:800}
+.empty{text-align:center;color:var(--muted);padding:22px 10px;line-height:1.6}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:520px){.two{grid-template-columns:1fr}}
+</style>
 </head>
-<body class="min-h-screen flex flex-col font-sans antialiased transition-colors duration-200 bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+<body>
+<div class="wrap" id="app"><div class="card" style="margin-top:40px;text-align:center">Carregando…</div></div>
+<div id="overlay"></div>
+<script>
+// ============================================================
+// CONFIGURAÇÃO — projeto Supabase da Vaquinha (mesma URL e chave anon/publishable)
+// As tabelas das Tarefas são as tarefas_* e a trava RLS isola os dados da família.
+// NUNCA cole a service_role aqui.
+// ============================================================
+const SUPABASE_URL = 'https://djernwqzdqvcchnabvil.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_A7E1RxP2h0DJD72rXE5tSw_ZOM18hX6';
+const APP_VERSION = 'v1';
 
-  <div id="toast" class="fixed bottom-24 left-4 right-4 md:left-auto md:right-5 md:bottom-5 z-[60] hidden items-center gap-3 rounded-xl border border-amber-500/40 bg-stone-950 px-4 py-3 text-sm font-semibold text-white shadow-2xl">
-    <span id="toastIcon" class="text-base">✅</span><span id="toastMessage">Ação realizada!</span>
+const ICONES = [
+['📚','Estudar','Estudos'],['📖','Ler livro','Estudos'],['✏️','Lição de casa','Estudos'],['📝','Trabalho escolar','Estudos'],['🎒','Arrumar mochila','Estudos'],['💻','Estudo online','Estudos'],
+['🛏️','Arrumar a cama','Casa'],['🧹','Limpar o quarto','Casa'],['🧽','Limpar a mesa','Casa'],['🍽️','Lavar os pratos','Casa'],['🗑️','Jogar o lixo','Casa'],['👕','Guardar roupas','Casa'],['🧸','Guardar brinquedos','Casa'],
+['🦷','Escovar os dentes','Higiene'],['🚿','Tomar banho','Higiene'],['🧴','Cuidar da higiene','Higiene'],
+['☕','Café da manhã','Saúde'],['🍎','Comer fruta','Saúde'],['🥪','Fazer lanche','Saúde'],['💧','Beber água','Saúde'],['🏃','Caminhada','Saúde'],['⚽','Futebol','Saúde'],['🏀','Basquete','Saúde'],['🚴','Bicicleta','Saúde'],['🤸','Exercícios','Saúde'],['💤','Dormir no horário','Saúde'],['⏰','Acordar no horário','Saúde'],
+['🎨','Desenhar','Diversão'],['🎵','Praticar música','Diversão'],['🤝','Ajudar alguém','Diversão'],['🙏','Fazer oração','Diversão'],['❤️','Gentileza','Diversão'],['😊','Bom comportamento','Diversão'],['📱','Tempo de tela','Diversão'],['⭐','Estrela','Diversão']
+];
+const AVATARES = ['⭐','🌟','🦋','🐶','🐱','🦁','🐰','🚀','⚽','🎨','📚','🌈'];
+const PERIODOS = [['manha','Manhã'],['tarde','Tarde'],['noite','Noite']];
+const DIAS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const TAREFAS_EXEMPLO = [
+{titulo:'Arrumar a cama',icone:'🛏️',pontos:10,periodo:'manha',dias_semana:[0,1,2,3,4,5,6],precisa_confirmacao:true},
+{titulo:'Escovar os dentes',icone:'🦷',pontos:10,periodo:'manha',dias_semana:[0,1,2,3,4,5,6],precisa_confirmacao:false},
+{titulo:'Atividade da escola',icone:'✏️',pontos:20,periodo:'tarde',dias_semana:[1,2,3,4,5],precisa_confirmacao:true},
+{titulo:'Estudar 20 minutos',icone:'📚',pontos:15,periodo:'tarde',dias_semana:[1,2,3,4,5],precisa_confirmacao:true},
+{titulo:'Ler um livro',icone:'📖',pontos:15,periodo:'noite',dias_semana:[0,1,2,3,4,5,6],precisa_confirmacao:true},
+{titulo:'Arrumar a mochila',icone:'🎒',pontos:10,periodo:'noite',dias_semana:[0,1,2,3,4],precisa_confirmacao:true},
+{titulo:'Escovar os dentes antes de dormir',icone:'🦷',pontos:10,periodo:'noite',dias_semana:[0,1,2,3,4,5,6],precisa_confirmacao:false}
+];
+
+let sb=null, user=null, config=null;
+let criancas=[], tarefas=[], conclusoes=[], metas=[];
+let mode='loading', selectedChildId=null, parentChildId=null;
+let authError='', authInfo='', busy=false, installPrompt=null;
+let pinTarget=null, taskForm=null, childForm=null;
+
+const $app=document.getElementById('app'), $overlay=document.getElementById('overlay');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function toast(msg){const d=document.createElement('div');d.className='toast';d.textContent=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),3400);}
+function hojeISO(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
+function dataDeISO(iso){const [y,m,d]=iso.split('-').map(Number);return new Date(Date.UTC(y,m-1,d,12));}
+function isoDeData(dt){return dt.toISOString().slice(0,10);}
+function somarDias(iso,n){const d=dataDeISO(iso);d.setUTCDate(d.getUTCDate()+n);return isoDeData(d);}
+function diaSemana(iso){return dataDeISO(iso).getUTCDay();}
+function mesDe(iso){return iso.slice(0,7)+'-01';}
+function nomeMes(anoMes){return dataDeISO(anoMes).toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'});}
+function dataLonga(iso){return dataDeISO(iso).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});}
+async function hashPin(pin,salt){
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function novoSalt(){return [...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');}
+async function pinConfere(pin,hash,salt){if(!hash)return true;return (await hashPin(pin,salt||''))===hash;}
+
+function configSupabase(){
+  if(SUPABASE_URL.startsWith('https://')&&SUPABASE_ANON_KEY.length>30)return{url:SUPABASE_URL,key:SUPABASE_ANON_KEY};
+  try{const s=JSON.parse(localStorage.getItem('tarefas_supabase_config')||'null');if(s&&s.url&&s.key)return s;}catch(e){}
+  return null;
+}
+
+async function carregarDados(){
+  const desde=somarDias(hojeISO(),-400);
+  const [c,t,k,m,cfg]=await Promise.all([
+    sb.from('tarefas_criancas').select('*').eq('ativa',true).order('criado_em'),
+    sb.from('tarefas_modelo').select('*').order('periodo').order('ordem').order('criado_em'),
+    sb.from('tarefas_conclusoes').select('*').gte('data',desde).order('data',{ascending:false}),
+    sb.from('tarefas_metas_mensais').select('*').order('ano_mes',{ascending:false}),
+    sb.from('tarefas_config').select('*').maybeSingle()
+  ]);
+  const erro=[c,t,k,m,cfg].find(r=>r.error);
+  if(erro)throw erro.error;
+  criancas=c.data||[];tarefas=t.data||[];conclusoes=k.data||[];metas=m.data||[];config=cfg.data||null;
+  if(!config){
+    const {data,error}=await sb.from('tarefas_config').insert({pai_id:user.id}).select().single();
+    if(!error)config=data;
+  }
+  // Garante a meta do mês atual de cada criança (histórico fica congelado depois)
+  const mes=mesDe(hojeISO());
+  for(const crianca of criancas){
+    if(!metas.some(x=>x.crianca_id===crianca.id&&x.ano_mes===mes)){
+      const {data}=await sb.from('tarefas_metas_mensais')
+        .insert({pai_id:user.id,crianca_id:crianca.id,ano_mes:mes,meta_pontos:crianca.meta_pontos,mesada:crianca.mesada})
+        .select().single();
+      if(data)metas.unshift(data);
+    }
+  }
+  if(!parentChildId&&criancas.length)parentChildId=criancas[0].id;
+}
+let recarregando=null;
+function recarregarSuave(){
+  clearTimeout(recarregando);
+  recarregando=setTimeout(async()=>{try{await carregarDados();render();}catch(e){}},350);
+}
+function assinarRealtime(){
+  try{
+    sb.channel('tarefas-familia')
+      .on('postgres_changes',{event:'*',schema:'public',table:'tarefas_conclusoes'},recarregarSuave)
+      .on('postgres_changes',{event:'*',schema:'public',table:'tarefas_modelo'},recarregarSuave)
+      .on('postgres_changes',{event:'*',schema:'public',table:'tarefas_criancas'},recarregarSuave)
+      .subscribe();
+  }catch(e){}
+}
+const criancaPorId=id=>criancas.find(c=>c.id===id);
+const tarefaPorId=id=>tarefas.find(t=>t.id===id);
+function conclusaoViva(tarefaId,data){return conclusoes.find(c=>c.tarefa_id===tarefaId&&c.data===data&&['aguardando','confirmada'].includes(c.status));}
+function pontosMes(criancaId,anoMes){
+  return conclusoes.filter(c=>c.crianca_id===criancaId&&c.status==='confirmada'&&mesDe(c.data)===anoMes)
+    .reduce((a,c)=>a+c.pontos,0);
+}
+function metaMes(crianca,anoMes){
+  const m=metas.find(x=>x.crianca_id===crianca.id&&x.ano_mes===anoMes);
+  return m?{meta:m.meta_pontos,mesada:Number(m.mesada)}:{meta:crianca.meta_pontos,mesada:Number(crianca.mesada)};
+}
+function sequenciaDias(criancaId){
+  const dias=new Set(conclusoes.filter(c=>c.crianca_id===criancaId&&c.status==='confirmada').map(c=>c.data));
+  let cursor=hojeISO();
+  if(!dias.has(cursor))cursor=somarDias(cursor,-1);
+  let n=0;while(dias.has(cursor)){n++;cursor=somarDias(cursor,-1);}
+  return n;
+}
+function tarefasDoDia(criancaId,data){
+  const dow=diaSemana(data);
+  return tarefas.filter(t=>t.crianca_id===criancaId&&t.ativa&&(t.dias_semana||[]).includes(dow));
+}
+function cabecalho(subtitulo,acoes=''){
+  return `<div class="top"><div class="brand"><div class="logo">📋</div>
+  <div><b>Tarefas Diárias</b><small>${esc(subtitulo)}</small></div>
+  <div class="top-actions">${acoes}</div></div></div>`;
+}
+function render(){
+  if(mode==='config')return renderConfig();
+  if(mode==='login')return renderLogin();
+  if(mode==='novaSenha')return renderNovaSenha();
+  if(mode==='lock')return renderLock();
+  if(mode==='crianca')return renderCrianca();
+  if(mode==='pais')return renderPais();
+  $app.innerHTML=cabecalho('carregando…')+'<div class="card empty">Carregando…</div>';
+}
+function renderConfig(){
+  $app.innerHTML=cabecalho('primeira configuração')+`
+  <div class="card"><h2>Conectar ao Supabase</h2>
+  <p class="muted">Cole a <b>Project URL</b> e a chave <b>anon / publishable</b> do projeto novo das Tarefas
+  (Supabase &gt; Project Settings &gt; API). Nunca cole a chave <b>service_role</b>.<br><br>
+  Estes dados ficam guardados só neste aparelho. Para já vir pronto em qualquer aparelho,
+  cole os mesmos valores no começo do arquivo <b>index.html</b> antes de subir para o GitHub.</p>
+  ${authError?`<div class="error">${esc(authError)}</div>`:''}
+  <label>Project URL<input id="cfg-url" placeholder="https://xxxx.supabase.co" autocomplete="off"></label>
+  <label>Chave anon / publishable<input id="cfg-key" placeholder="eyJ... ou sb_publishable_..." autocomplete="off"></label>
+  <button class="btn block" onclick="salvarConfig()">Salvar e continuar</button></div>`;
+}
+async function salvarConfig(){
+  const url=document.getElementById('cfg-url').value.trim().replace(/\/$/,'');
+  const key=document.getElementById('cfg-key').value.trim();
+  if(!url.startsWith('https://')||key.length<20){authError='Confira a URL e a chave e tente de novo.';return render();}
+  localStorage.setItem('tarefas_supabase_config',JSON.stringify({url,key}));
+  authError='';await iniciar();
+}
+function renderLogin(){
+  $app.innerHTML=cabecalho('ganhe sua mesada completando missões!')+`
+  <div class="card"><h2>Entrar</h2>
+  <p class="muted">O pai ou a mãe entra com e-mail e senha. A criança usa o PIN dela depois, sem e-mail.</p>
+  ${authError?`<div class="error">${esc(authError)}</div>`:''}
+  ${authInfo?`<div class="success">${esc(authInfo)}</div>`:''}
+  <label>E-mail<input id="login-email" type="email" autocomplete="email" placeholder="seu@email.com"></label>
+  <label>Senha<input id="login-senha" type="password" autocomplete="current-password" placeholder="••••••••"></label>
+  <button class="btn block" ${busy?'disabled':''} onclick="entrar()">Entrar</button>
+  <div style="display:flex;justify-content:space-between;margin-top:8px">
+    <button class="linkbtn" onclick="criarConta()">Criar conta</button>
+    <button class="linkbtn" onclick="esqueciSenha()">Esqueci minha senha</button>
+  </div></div>`;
+}
+async function entrar(){
+  const email=document.getElementById('login-email').value.trim();
+  const senha=document.getElementById('login-senha').value;
+  if(!email||!senha){authError='Preencha e-mail e senha.';return render();}
+  busy=true;authError='';render();
+  const {data,error}=await sb.auth.signInWithPassword({email,password:senha});
+  busy=false;
+  if(error){authError='Não consegui entrar: '+error.message;return render();}
+  user=data.user;await depoisDoLogin();
+}
+async function criarConta(){
+  const email=document.getElementById('login-email').value.trim();
+  const senha=document.getElementById('login-senha').value;
+  if(!email||senha.length<6){authError='Para criar a conta, preencha o e-mail e uma senha com pelo menos 6 caracteres.';return render();}
+  busy=true;authError='';authInfo='';render();
+  const {data,error}=await sb.auth.signUp({email,password:senha,options:{emailRedirectTo:location.href.split('#')[0]}});
+  busy=false;
+  if(error){authError='Não consegui criar a conta: '+error.message;return render();}
+  if(data.session){user=data.user;await depoisDoLogin();}
+  else{authInfo='Conta criada! Se o Supabase pedir confirmação, abra o link enviado para o seu e-mail e depois entre aqui.';render();}
+}
+async function esqueciSenha(){
+  const email=document.getElementById('login-email').value.trim();
+  if(!email){authError='Digite seu e-mail primeiro e toque de novo em “Esqueci minha senha”.';return render();}
+  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.href.split('#')[0]});
+  if(error){authError='Não consegui enviar o link: '+error.message;return render();}
+  authError='';authInfo='Se esse e-mail tiver conta, o link para criar uma nova senha foi enviado. Confira também o spam.';render();
+}
+function renderNovaSenha(){
+  $app.innerHTML=cabecalho('nova senha')+`
+  <div class="card"><h2>Crie sua nova senha</h2>
+  ${authError?`<div class="error">${esc(authError)}</div>`:''}
+  <label>Nova senha<input id="nova-senha" type="password" autocomplete="new-password" placeholder="pelo menos 6 caracteres"></label>
+  <button class="btn block" onclick="salvarNovaSenha()">Salvar nova senha</button></div>`;
+}
+async function salvarNovaSenha(){
+  const senha=document.getElementById('nova-senha').value;
+  if(senha.length<6){authError='A senha precisa ter pelo menos 6 caracteres.';return render();}
+  const {error}=await sb.auth.updateUser({password:senha});
+  if(error){authError=error.message;return render();}
+  authError='';toast('Senha atualizada!');await depoisDoLogin();
+}
+async function depoisDoLogin(){
+  try{
+    await carregarDados();
+    mode=criancas.length?'lock':'pais';
+    if(!criancas.length)toast('Vamos cadastrar a primeira criança!');
+    render();
+  }catch(e){
+    authError='Entrei, mas não consegui ler as tabelas. Você já rodou o supabase.sql neste projeto? Detalhe: '+(e.message||e);
+    mode='login';render();
+  }
+}
+function renderLock(){
+  const aguardando=conclusoes.filter(c=>c.status==='aguardando'&&c.data===hojeISO()).length;
+  $app.innerHTML=cabecalho(dataLonga(hojeISO()))+`
+  <div class="card"><h2>Quem vai usar agora?</h2>
+  <p class="muted">Toque no seu nome e digite seu PIN.</p>
+  <div class="profiles">
+    ${criancas.map(c=>`<button class="profile" onclick="pedirPinCrianca('${c.id}')"><span class="avatar">${esc(c.avatar)}</span><b>${esc(c.nome)}</b></button>`).join('')}
   </div>
+  <button class="btn secondary block" onclick="pedirPinPais()">👨‍👩‍👧 Painel dos pais${aguardando?` · ${aguardando} para confirmar`:''}</button>
+  ${installPrompt?'<button class="btn block" onclick="instalarApp()">📲 Instalar o aplicativo</button>':''}
+  </div>`;
+}
+function abrirPin(titulo,subtitulo,acao){
+  pinTarget=acao;
+  $overlay.innerHTML=`<div class="modal-bg"><div class="modal">
+    <div style="font-size:38px">🔐</div><h2>${esc(titulo)}</h2><p class="muted">${esc(subtitulo)}</p>
+    <div id="pin-erro"></div>
+    <input id="pin-valor" class="pin-input" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••">
+    <button class="btn block" onclick="confirmarPin()">Entrar</button>
+    <button class="linkbtn" onclick="fecharPin()">Cancelar</button>
+  </div></div>`;
+  setTimeout(()=>document.getElementById('pin-valor')?.focus(),60);
+}
+function fecharPin(){$overlay.innerHTML='';pinTarget=null;}
+async function confirmarPin(){
+  const pin=document.getElementById('pin-valor').value.trim();
+  const ok=await pinTarget(pin);
+  if(ok===false){
+    document.getElementById('pin-erro').innerHTML='<div class="error">PIN incorreto. Tenta de novo!</div>';
+    document.getElementById('pin-valor').value='';
+  }
+}
+function pedirPinCrianca(id){
+  const c=criancaPorId(id);
+  if(!c.pin_hash){selectedChildId=id;mode='crianca';return render();}
+  abrirPin('Oi, '+c.nome+'!','Digite seu PIN de 4 números.',async pin=>{
+    if(!(await pinConfere(pin,c.pin_hash,c.pin_salt)))return false;
+    fecharPin();selectedChildId=id;mode='crianca';render();return true;
+  });
+}
+function pedirPinPais(){
+  if(!config||!config.pin_pai_hash){
+    abrirPin('Crie o PIN dos pais','Ele protege o painel dos pais neste aparelho. Use 4 números que só vocês sabem.',async pin=>{
+      if(pin.length<4)return false;
+      const salt=novoSalt(),hash=await hashPin(pin,salt);
+      const {data,error}=await sb.from('tarefas_config')
+        .upsert({pai_id:user.id,pin_pai_hash:hash,pin_pai_salt:salt}).select().single();
+      if(error){toast('Não consegui salvar o PIN.');return false;}
+      config=data;fecharPin();mode='pais';render();toast('PIN dos pais criado!');return true;
+    });
+    return;
+  }
+  abrirPin('Painel dos pais','Digite o PIN dos pais.',async pin=>{
+    if(!(await pinConfere(pin,config.pin_pai_hash,config.pin_pai_salt)))return false;
+    fecharPin();mode='pais';render();return true;
+  });
+}
 
-  <!-- Aviso de nova versão (só quando há worker waiting) -->
-  <div id="updateBanner" class="fixed top-3 left-3 right-3 md:left-auto md:right-5 md:max-w-sm z-[70] hidden items-center gap-3 rounded-2xl border border-amber-500/50 bg-stone-950 px-4 py-3 text-sm text-white shadow-2xl">
-    <span class="flex-1 font-semibold">Nova versão disponível ☕</span>
-    <button type="button" id="btnUpdateNow" class="rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-extrabold text-stone-950 hover:bg-amber-400">Atualizar agora</button>
-    <button type="button" id="btnDismissUpdate" aria-label="Fechar aviso de atualização" class="rounded-lg p-1.5 text-stone-300 hover:bg-stone-800">✕</button>
+function renderCrianca(){
+  const c=criancaPorId(selectedChildId);
+  if(!c){mode='lock';return render();}
+  const hoje=hojeISO(),mes=mesDe(hoje);
+  const {meta,mesada}=metaMes(c,mes);
+  const pontos=pontosMes(c.id,mes);
+  const pct=meta>0?Math.min(100,Math.round(pontos/meta*100)):0;
+  const circ=2*Math.PI*56,dash=pct/100*circ;
+  const doDia=tarefasDoDia(c.id,hoje);
+  const vivas=doDia.map(t=>({t,conc:conclusaoViva(t.id,hoje)}));
+  const okHoje=vivas.filter(x=>x.conc&&x.conc.status==='confirmada');
+  const waitHoje=vivas.filter(x=>x.conc&&x.conc.status==='aguardando');
+  const ptsOk=okHoje.reduce((a,x)=>a+x.conc.pontos,0);
+  const ptsWait=waitHoje.reduce((a,x)=>a+x.conc.pontos,0);
+  const devolvidaHoje=conclusoes.some(x=>x.crianca_id===c.id&&x.data===hoje&&x.status==='devolvida'&&!conclusaoViva(x.tarefa_id,hoje));
+  let h=cabecalho(dataLonga(hoje),`<button class="iconbtn" onclick="trocarUsuario()">Trocar</button>`);
+  h+=`<div class="card"><div class="hero">
+    <div class="ring"><svg width="132" height="132">
+      <circle cx="66" cy="66" r="56" stroke="#e5e7eb" stroke-width="13" fill="none"/>
+      <circle cx="66" cy="66" r="56" stroke="#22c55e" stroke-width="13" fill="none" stroke-linecap="round" stroke-dasharray="${dash} ${circ}"/>
+    </svg><div class="ringtxt"><b>${pct}%</b><small>da meta</small></div></div>
+    <div style="flex:1;min-width:220px">
+      <h2>${esc(c.avatar)} ${pontos>=meta?'Meta atingida! 🏆':'Faltam '+Math.max(0,meta-pontos)+' pontos!'}</h2>
+      <div class="muted">${esc(c.nome)}, você tem <b>${pontos} de ${meta} pontos</b> em ${nomeMes(mes)}.<br>Mesada do mês: <b>${money(mesada)}</b></div>
+      <div class="stats">
+        <div class="stat"><b>${ptsOk} pts</b><small>${okHoje.length} confirmadas hoje</small></div>
+        <div class="stat"><b>${ptsWait} pts</b><small>aguardando o pai conferir</small></div>
+        <div class="stat"><b>${sequenciaDias(c.id)} dias</b><small>sequência seguida 🔥</small></div>
+        <div class="stat"><b>${okHoje.length+waitHoje.length}/${doDia.length}</b><small>tarefas marcadas hoje</small></div>
+      </div>
+    </div></div>
+    ${devolvidaHoje?'<div class="error" style="background:var(--amber);color:var(--amber-t)">Uma tarefa voltou para fazer: o pai viu que ainda não estava pronta. Faz de verdade e marca de novo! 💪</div>':''}
+  </div>`;
+  if(!doDia.length){
+    h+='<div class="card empty">Nenhuma tarefa para hoje. 🎉<br>Peça para o papai ou a mamãe cadastrar suas missões no painel dos pais.</div>';
+  }
+  for(const [periodo,nome] of PERIODOS){
+    const lista=vivas.filter(x=>x.t.periodo===periodo);
+    if(!lista.length)continue;
+    const feitas=lista.filter(x=>x.conc).length;
+    h+=`<div class="period">${nome}<span>${feitas}/${lista.length} marcadas</span></div>`;
+    for(const {t,conc} of lista){
+      const st=conc?conc.status:'pendente';
+      const badge=st==='confirmada'?'<span class="badge b-ok">✓ Confirmada</span>'
+        :st==='aguardando'?'<span class="badge b-wait">⏳ Aguardando o pai</span>'
+        :'<span class="badge b-pend">Fazer</span>';
+      const sub=st==='confirmada'?'confirmado pelo pai · +'+conc.pontos+' pts'
+        :st==='aguardando'?'toque para desmarcar · '+conc.pontos+' pts esperando'
+        :t.pontos+' pontos'+(t.precisa_confirmacao?' · o pai confere depois':' · conta na hora');
+      h+=`<button class="task ${st==='confirmada'?'ok':st==='aguardando'?'wait':''}" onclick="tocarTarefa('${t.id}')">
+        <span class="ico">${esc(t.icone)}</span>
+        <span class="tt"><b>${esc(t.titulo)}</b><small>${sub}</small></span>${badge}</button>`;
+    }
+  }
+  h+=`<div class="card" style="text-align:center"><b>${doDia.length&&okHoje.length+waitHoje.length===doDia.length?'🌟 Você marcou tudo de hoje!':'💪 Complete suas tarefas de hoje!'}</b>
+  <div class="muted">Cada tarefa vale de novo amanhã. Os pontos entram na meta quando o pai confirmar.</div></div>`;
+  $app.innerHTML=h;
+}
+function trocarUsuario(){selectedChildId=null;mode='lock';render();}
+async function tocarTarefa(tarefaId){
+  if(busy)return;
+  const t=tarefaPorId(tarefaId),hoje=hojeISO();
+  const conc=conclusaoViva(tarefaId,hoje);
+  busy=true;
+  try{
+    if(conc&&conc.status==='confirmada'){toast('Essa já foi confirmada pelo pai. ✓');return;}
+    if(conc&&conc.status==='aguardando'){
+      const {error}=await sb.from('tarefas_conclusoes').delete().eq('id',conc.id);
+      if(error)throw error;
+      conclusoes=conclusoes.filter(x=>x.id!==conc.id);
+      toast('Desmarcada.');
+    }else{
+      const status=t.precisa_confirmacao?'aguardando':'confirmada';
+      const {data,error}=await sb.from('tarefas_conclusoes').insert({
+        pai_id:user.id,tarefa_id:t.id,crianca_id:t.crianca_id,data:hoje,status,
+        pontos:t.pontos,decidida_em:status==='confirmada'?new Date().toISOString():null
+      }).select().single();
+      if(error){
+        if(error.code==='23505'){await carregarDados();toast('Essa tarefa já estava marcada.');}
+        else throw error;
+      }else{
+        conclusoes.unshift(data);
+        toast(status==='confirmada'?'Muito bem! +'+t.pontos+' pontos 🎉':'Marcada! Agora o pai confere. ⏳');
+      }
+    }
+    render();
+  }catch(e){toast('Não consegui salvar. Confira a internet e tente de novo.');}
+  finally{busy=false;}
+}
+
+function linhaConclusao(conc,acoes){
+  const t=tarefaPorId(conc.tarefa_id),c=criancaPorId(conc.crianca_id);
+  if(!t||!c)return '';
+  return `<div class="row"><span class="ico">${esc(t.icone)}</span>
+    <span class="tt"><b>${esc(t.titulo)}</b><small>${esc(c.nome)} · ${conc.pontos} pontos · hoje</small></span>${acoes}</div>`;
+}
+function renderPais(){
+  const hoje=hojeISO(),mes=mesDe(hoje);
+  const aguardando=conclusoes.filter(c=>c.status==='aguardando'&&c.data===hoje);
+  const confirmadasHoje=conclusoes.filter(c=>c.status==='confirmada'&&c.data===hoje);
+  const selecionada=criancaPorId(parentChildId)||criancas[0];
+  let h=cabecalho('painel dos pais',`<button class="iconbtn" onclick="trocarUsuario()">Trocar</button>`);
+  h+=`<div class="nav">
+    <a href="#confirmar">⏳ Confirmar${aguardando.length?' ('+aguardando.length+')':''}</a>
+    <a href="#criancas">👧 Crianças</a><a href="#tarefas">📋 Tarefas</a>
+    <a href="#resumo">📊 Resumo</a><a href="#ajustes">⚙️ Ajustes</a></div>`;
+
+  h+=`<div class="card" id="confirmar"><h2>⏳ Para confirmar (${aguardando.length})</h2>
+  <p class="muted">Ela marcou como feita. Confira de verdade: <b>Confirmar</b> coloca os pontos na meta;
+  <b>Não fez</b> devolve a tarefa para ela fazer hoje, sem pontos.</p>`;
+  h+=aguardando.length?aguardando.map(c=>linhaConclusao(c,
+    `<button class="btn small" onclick="decidir('${c.id}','confirmada')">Confirmar</button>
+     <button class="btn small danger" onclick="decidir('${c.id}','devolvida')">Não fez</button>`)).join('')
+    :'<div class="empty">Nada aguardando agora. 🎉</div>';
+  h+='</div>';
+
+  h+=`<div class="card"><h2>✓ Confirmadas hoje (${confirmadasHoje.length})</h2>
+  <p class="muted">Viu depois que não estava feito? Cancele aqui e os pontos saem da meta na hora.</p>`;
+  h+=confirmadasHoje.length?confirmadasHoje.map(c=>linhaConclusao(c,
+    `<button class="btn small secondary" onclick="decidir('${c.id}','cancelada')">Cancelar</button>`)).join('')
+    :'<div class="empty">Nenhuma confirmada ainda hoje.</div>';
+  h+='</div>';
+
+  // Crianças
+  h+=`<div class="card" id="criancas"><h2>👧 Crianças</h2>`;
+  if(!criancas.length)h+='<p class="muted">Cadastre a primeira criança para começar. Depois você adiciona as tarefas dela.</p>';
+  for(const c of criancas){
+    const {meta,mesada}=metaMes(c,mes),pts=pontosMes(c.id,mes);
+    const pct=meta>0?Math.min(100,Math.round(pts/meta*100)):0;
+    h+=`<div class="row"><span class="ico">${esc(c.avatar)}</span>
+      <span class="tt"><b>${esc(c.nome)}</b><small>${pts} de ${meta} pts · mesada ${money(mesada)} · ${pct}%</small>
+      <div class="bar"><div class="fill" style="width:${pct}%"></div></div></span>
+      <button class="btn small secondary" onclick="editarCrianca('${c.id}')">Editar</button></div>`;
+  }
+  h+=childForm?formCriancaHtml():`<button class="btn block" onclick="novaCrianca()">➕ Cadastrar criança</button>`;
+  h+='</div>';
+
+  // Tarefas
+  h+=`<div class="card" id="tarefas"><h2>📋 Tarefas recorrentes</h2>`;
+  if(criancas.length){
+    h+=`<label>Criança<select onchange="parentChildId=this.value;taskForm=null;render()">
+      ${criancas.map(c=>`<option value="${c.id}" ${selecionada&&c.id===selecionada.id?'selected':''}>${esc(c.avatar)} ${esc(c.nome)}</option>`).join('')}
+      </select></label>`;
+    const lista=tarefas.filter(t=>selecionada&&t.crianca_id===selecionada.id);
+    const ativas=lista.filter(t=>t.ativa),arquivadas=lista.filter(t=>!t.ativa);
+    if(!ativas.length)h+='<div class="empty">Nenhuma tarefa ativa ainda.</div>';
+    for(const t of ativas){
+      const dias=(t.dias_semana||[]).slice().sort().map(d=>DIAS[d]).join(', ');
+      const periodo=PERIODOS.find(p=>p[0]===t.periodo)?.[1]||t.periodo;
+      h+=`<div class="row"><span class="ico">${esc(t.icone)}</span>
+        <span class="tt"><b>${esc(t.titulo)}</b><small>${t.pontos} pts · ${periodo} · ${dias} · ${t.precisa_confirmacao?'pai confirma':'conta na hora'}</small></span>
+        <button class="btn small secondary" onclick="editarTarefa('${t.id}')">Editar</button></div>`;
+    }
+    if(arquivadas.length){
+      h+='<p class="muted" style="margin-top:14px"><b>Arquivadas</b> (não aparecem para a criança, histórico guardado)</p>';
+      for(const t of arquivadas){
+        h+=`<div class="row"><span class="ico">${esc(t.icone)}</span><span class="tt"><b>${esc(t.titulo)}</b></span>
+        <button class="btn small secondary" onclick="reativarTarefa('${t.id}')">Reativar</button></div>`;
+      }
+    }
+    h+=taskForm?formTarefaHtml():`
+      <button class="btn block" onclick="novaTarefa()">➕ Nova tarefa</button>
+      ${!ativas.length?'<button class="btn secondary block" onclick="adicionarExemplos()">✨ Adicionar tarefas de exemplo</button>':''}`;
+  }else{
+    h+='<p class="muted">Cadastre uma criança primeiro.</p>';
+  }
+  h+='</div>';
+
+  // Resumo: semana, ranking, histórico
+  h+=`<div class="card" id="resumo"><h2>📊 Resumo</h2>`;
+  if(selecionada){
+    const dow=diaSemana(hoje),segunda=somarDias(hoje,-((dow+6)%7));
+    const diasSemana=Array.from({length:7},(_,i)=>somarDias(segunda,i));
+    const valores=diasSemana.map(d=>conclusoes.filter(c=>c.crianca_id===selecionada.id&&c.status==='confirmada'&&c.data===d).length);
+    const max=Math.max(1,...valores);
+    h+=`<h3>Semana de ${esc(selecionada.nome)}</h3><p class="muted">Tarefas confirmadas por dia.</p>
+    <div class="week">${diasSemana.map((d,i)=>`<div class="day"><div class="col" style="height:${Math.max(4,valores[i]/max*76)}px"></div>${DIAS[diaSemana(d)]}<br><b>${valores[i]}</b></div>`).join('')}</div>`;
+  }
+  const ranking=criancas.map(c=>{
+    const {meta,mesada}=metaMes(c,mes),pts=pontosMes(c.id,mes);
+    return{c,meta,mesada,pts,pct:meta>0?Math.round(pts/meta*100):0};
+  }).sort((a,b)=>b.pct-a.pct);
+  h+=`<h3 style="margin-top:20px">🏆 Ranking de ${nomeMes(mes)}</h3>`;
+  h+=ranking.length?ranking.map((r,i)=>`<div class="row"><span class="ico">${['🥇','🥈','🥉'][i]||(i+1)+'º'}</span>
+    <span class="tt"><b>${esc(r.c.nome)}</b><small>${r.pts} de ${r.meta} pts · mesada ${money(r.mesada)}</small>
+    <div class="bar"><div class="fill" style="width:${Math.min(100,r.pct)}%"></div></div></span><b>${r.pct}%</b></div>`).join('')
+    :'<p class="muted">Sem crianças cadastradas.</p>';
+  const meses=[...new Set(metas.map(m=>m.ano_mes))].filter(m=>m<mes).sort().reverse().slice(0,6);
+  if(meses.length&&criancas.length){
+    h+='<h3 style="margin-top:20px">📜 Meses anteriores</h3>';
+    for(const m of meses){
+      for(const c of criancas){
+        const {meta,mesada}=metaMes(c,m),pts=pontosMes(c.id,m);
+        const pct=meta>0?Math.round(pts/meta*100):0;
+        h+=`<div class="row"><span class="ico">${esc(c.avatar)}</span>
+          <span class="tt"><b>${esc(c.nome)} · ${nomeMes(m)}</b><small>${pts} de ${meta} pts · mesada ${money(mesada)}</small></span><b>${pct}%</b></div>`;
+      }
+    }
+  }
+  h+='</div>';
+
+  h+=`<div class="card" id="ajustes"><h2>⚙️ Ajustes</h2>
+  <p class="muted">Conta: ${esc(user?.email||'')} · versão ${APP_VERSION}<br>
+  A virada do mês é automática: os pontos passam a contar no mês novo e o anterior fica no histórico, sem reset manual.</p>
+  <button class="btn secondary block" onclick="trocarPinPais()">🔐 Trocar o PIN dos pais</button>
+  ${installPrompt?'<button class="btn block" onclick="instalarApp()">📲 Instalar o aplicativo</button>':''}
+  <button class="btn danger block" onclick="sair()">Sair da conta</button></div>`;
+  $app.innerHTML=h;
+}
+function formCriancaHtml(){
+  const f=childForm;
+  return `<div style="border-top:1px solid var(--border);margin-top:16px;padding-top:6px">
+  <h3>${f.id?'Editar criança':'Nova criança'}</h3>
+  <label>Nome<input id="cf-nome" value="${esc(f.nome)}" placeholder="Nome da criança"></label>
+  <div class="two">
+    <label>Meta de pontos do mês<input id="cf-meta" type="number" min="1" value="${esc(f.meta)}"></label>
+    <label>Mesada (R$)<input id="cf-mesada" inputmode="decimal" value="${esc(f.mesada)}" placeholder="50,00"></label>
   </div>
+  <label>${f.id?'Novo PIN da criança (deixe vazio para manter)':'PIN da criança (4 números)'}
+  <input id="cf-pin" type="password" inputmode="numeric" maxlength="8" placeholder="••••"></label>
+  <label>Avatar</label>
+  <div class="chips">${AVATARES.map(a=>`<button type="button" class="chip ${f.avatar===a?'on':''}" style="font-size:20px" onclick="escolherAvatar('${a}')">${a}</button>`).join('')}</div>
+  <button class="btn block" onclick="salvarCrianca()">💾 Salvar</button>
+  <button class="btn secondary block" onclick="childForm=null;render()">Cancelar</button>
+  ${f.id?'<button class="btn danger block" onclick="arquivarCrianca()">Arquivar criança</button>':''}
+  </div>`;
+}
+function formTarefaHtml(){
+  const f=taskForm;
+  const cats=['Todos',...new Set(ICONES.map(i=>i[2]))];
+  const lista=ICONES.filter(i=>f.cat==='Todos'||i[2]===f.cat);
+  return `<div style="border-top:1px solid var(--border);margin-top:16px;padding-top:6px">
+  <h3>${f.id?'Editar tarefa':'Nova tarefa'}</h3>
+  <label>Nome da tarefa<input id="tf-titulo" value="${esc(f.titulo)}" placeholder="Ex.: Arrumar a cama"></label>
+  <label>Pontos<input id="tf-pontos" type="number" min="1" value="${esc(f.pontos)}"></label>
+  <label>Período</label>
+  <div class="chips">${PERIODOS.map(([v,n])=>`<button type="button" class="chip ${f.periodo===v?'on':''}" onclick="taskForm.periodo='${v}';lerTaskForm();render()">${n}</button>`).join('')}</div>
+  <label>Dias da semana</label>
+  <div class="chips">${DIAS.map((d,i)=>`<button type="button" class="chip ${f.dias.includes(i)?'on':''}" onclick="alternarDia(${i})">${d}</button>`).join('')}</div>
+  <label>Ícone da tarefa</label>
+  <div class="chips">${cats.map(c=>`<button type="button" class="chip ${f.cat===c?'on':''}" onclick="taskForm.cat='${c}';lerTaskForm();render()">${c}</button>`).join('')}</div>
+  <div class="grid-icons">${lista.map(i=>`<button type="button" class="pick ${f.icone===i[0]?'on':''}" onclick="taskForm.icone='${i[0]}';lerTaskForm();render()"><span>${i[0]}</span><small>${i[1]}</small></button>`).join('')}</div>
+  <div class="switchrow"><input id="tf-confirma" type="checkbox" ${f.precisa?'checked':''}>
+    <span><b>Precisa de confirmação do pai</b><br><small class="muted">Ligado: os pontos só entram depois que você conferir. Desligado: conta na hora que ela marcar.</small></span></div>
+  <button class="btn block" onclick="salvarTarefa()">💾 Salvar tarefa</button>
+  <button class="btn secondary block" onclick="taskForm=null;render()">Cancelar</button>
+  ${f.id?'<button class="btn danger block" onclick="arquivarTarefa()">Arquivar tarefa</button>':''}
+  </div>`;
+}
 
-  <!-- Modal: Instalar no iPhone/iPad -->
-  <div id="iosInstallModal" data-modal class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="iosInstallTitle">
-    <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-800">
-      <div class="flex items-center justify-between">
-        <h2 id="iosInstallTitle" class="text-lg font-extrabold text-slate-900 dark:text-white">📲 Instalar no iPhone/iPad</h2>
-        <button type="button" data-close-modal="iosInstallModal" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">✕</button>
-      </div>
-      <ol class="mt-4 space-y-3 text-sm text-slate-700 dark:text-slate-200 list-decimal pl-5">
-        <li>Abra esta página no <strong>Safari</strong>.</li>
-        <li>Toque no botão <strong>Compartilhar</strong> (quadrado com seta para cima).</li>
-        <li>Escolha <strong>Adicionar à Tela de Início</strong>.</li>
-        <li>Toque em <strong>Adicionar</strong>. Pronto: o ícone da xícara fica na tela inicial.</li>
-      </ol>
-      <button type="button" data-close-modal="iosInstallModal" class="mt-5 w-full rounded-xl bg-amber-500 px-5 py-3 text-sm font-extrabold text-stone-950 hover:bg-amber-400">Entendi</button>
-    </div>
-  </div>
+async function decidir(id,status){
+  if(busy)return;busy=true;
+  try{
+    const {data,error}=await sb.from('tarefas_conclusoes')
+      .update({status,decidida_em:new Date().toISOString()}).eq('id',id).select().single();
+    if(error)throw error;
+    conclusoes=conclusoes.map(c=>c.id===id?data:c);
+    toast(status==='confirmada'?'Confirmada! Pontos na meta. ✓'
+      :status==='devolvida'?'Devolvida para ela fazer hoje.'
+      :'Cancelada. Os pontos saíram da meta.');
+    render();
+  }catch(e){toast('Não consegui salvar. Confira a internet.');}
+  finally{busy=false;}
+}
+function novaCrianca(){childForm={id:null,nome:'',meta:500,mesada:'50,00',avatar:'⭐'};render();}
+function editarCrianca(id){
+  const c=criancaPorId(id);
+  childForm={id,nome:c.nome,meta:c.meta_pontos,mesada:String(c.mesada).replace('.',','),avatar:c.avatar};
+  render();document.getElementById('criancas')?.scrollIntoView({behavior:'smooth'});
+}
+function escolherAvatar(a){
+  childForm.nome=document.getElementById('cf-nome').value;
+  childForm.meta=document.getElementById('cf-meta').value;
+  childForm.mesada=document.getElementById('cf-mesada').value;
+  childForm.avatar=a;render();
+}
+async function salvarCrianca(){
+  const nome=document.getElementById('cf-nome').value.trim();
+  const meta=parseInt(document.getElementById('cf-meta').value,10);
+  const mesada=parseFloat(document.getElementById('cf-mesada').value.replace(/\./g,'').replace(',','.'));
+  const pin=document.getElementById('cf-pin').value.trim();
+  if(!nome||!(meta>0)||!(mesada>=0)){toast('Preencha nome, meta maior que zero e mesada válida.');return;}
+  if(pin&&pin.length<4){toast('O PIN precisa ter pelo menos 4 números.');return;}
+  if(!childForm.id&&!pin){toast('Defina o PIN da criança (4 números).');return;}
+  const dados={nome,meta_pontos:meta,mesada,avatar:childForm.avatar};
+  if(pin){dados.pin_salt=novoSalt();dados.pin_hash=await hashPin(pin,dados.pin_salt);}
+  try{
+    let crianca;
+    if(childForm.id){
+      const {data,error}=await sb.from('tarefas_criancas').update(dados).eq('id',childForm.id).select().single();
+      if(error)throw error;crianca=data;
+    }else{
+      const {data,error}=await sb.from('tarefas_criancas').insert({pai_id:user.id,...dados}).select().single();
+      if(error)throw error;crianca=data;
+    }
+    // Atualiza a meta do mês atual para refletir o cadastro
+    await sb.from('tarefas_metas_mensais').upsert(
+      {pai_id:user.id,crianca_id:crianca.id,ano_mes:mesDe(hojeISO()),meta_pontos:meta,mesada},
+      {onConflict:'crianca_id,ano_mes'});
+    childForm=null;parentChildId=crianca.id;
+    await carregarDados();render();toast('Criança salva! 🎉');
+  }catch(e){toast('Não consegui salvar: '+(e.message||e));}
+}
+async function arquivarCrianca(){
+  if(!confirm('Arquivar esta criança? Ela sai das telas, mas o histórico fica guardado no banco.'))return;
+  const {error}=await sb.from('tarefas_criancas').update({ativa:false}).eq('id',childForm.id);
+  if(error)return toast('Não consegui arquivar.');
+  childForm=null;parentChildId=null;await carregarDados();
+  if(!criancas.length)mode='pais';
+  render();toast('Criança arquivada.');
+}
+function novaTarefa(){
+  taskForm={id:null,titulo:'',pontos:10,periodo:'manha',dias:[0,1,2,3,4,5,6],icone:'⭐',cat:'Todos',precisa:true};
+  render();
+}
+function editarTarefa(id){
+  const t=tarefaPorId(id);
+  taskForm={id,titulo:t.titulo,pontos:t.pontos,periodo:t.periodo,dias:[...(t.dias_semana||[])],
+    icone:t.icone,cat:'Todos',precisa:t.precisa_confirmacao};
+  render();document.getElementById('tarefas')?.scrollIntoView({behavior:'smooth'});
+}
+function lerTaskForm(){
+  const titulo=document.getElementById('tf-titulo'),pontos=document.getElementById('tf-pontos'),conf=document.getElementById('tf-confirma');
+  if(titulo)taskForm.titulo=titulo.value;
+  if(pontos)taskForm.pontos=pontos.value;
+  if(conf)taskForm.precisa=conf.checked;
+}
+function alternarDia(i){
+  lerTaskForm();
+  taskForm.dias=taskForm.dias.includes(i)?taskForm.dias.filter(d=>d!==i):[...taskForm.dias,i].sort();
+  render();
+}
+async function salvarTarefa(){
+  lerTaskForm();
+  const titulo=taskForm.titulo.trim(),pontos=parseInt(taskForm.pontos,10);
+  if(!titulo||!(pontos>0)){toast('Preencha o nome e pontos maiores que zero.');return;}
+  if(!taskForm.dias.length){toast('Escolha pelo menos um dia da semana.');return;}
+  const dados={titulo,pontos,periodo:taskForm.periodo,dias_semana:taskForm.dias,
+    icone:taskForm.icone,precisa_confirmacao:taskForm.precisa,ativa:true};
+  try{
+    if(taskForm.id){
+      const {error}=await sb.from('tarefas_modelo').update(dados).eq('id',taskForm.id);
+      if(error)throw error;
+    }else{
+      const {error}=await sb.from('tarefas_modelo')
+        .insert({pai_id:user.id,crianca_id:parentChildId,...dados});
+      if(error)throw error;
+    }
+    taskForm=null;await carregarDados();render();toast('Tarefa salva! 📋');
+  }catch(e){toast('Não consegui salvar: '+(e.message||e));}
+}
+async function arquivarTarefa(){
+  if(!confirm('Arquivar esta tarefa? Ela sai da rotina, mas o histórico de pontos fica guardado.'))return;
+  const {error}=await sb.from('tarefas_modelo').update({ativa:false}).eq('id',taskForm.id);
+  if(error)return toast('Não consegui arquivar.');
+  taskForm=null;await carregarDados();render();toast('Tarefa arquivada.');
+}
+async function reativarTarefa(id){
+  const {error}=await sb.from('tarefas_modelo').update({ativa:true}).eq('id',id);
+  if(error)return toast('Não consegui reativar.');
+  await carregarDados();render();toast('Tarefa de volta à rotina!');
+}
+async function adicionarExemplos(){
+  if(busy)return;busy=true;
+  try{
+    const linhas=TAREFAS_EXEMPLO.map(t=>({pai_id:user.id,crianca_id:parentChildId,...t}));
+    const {error}=await sb.from('tarefas_modelo').insert(linhas);
+    if(error)throw error;
+    await carregarDados();render();toast('Tarefas de exemplo adicionadas! Ajuste os pontos como quiser. ✨');
+  }catch(e){toast('Não consegui adicionar: '+(e.message||e));}
+  finally{busy=false;}
+}
+function trocarPinPais(){
+  abrirPin('Novo PIN dos pais','Digite o novo PIN de 4 números.',async pin=>{
+    if(pin.length<4)return false;
+    const salt=novoSalt(),hash=await hashPin(pin,salt);
+    const {data,error}=await sb.from('tarefas_config')
+      .upsert({pai_id:user.id,pin_pai_hash:hash,pin_pai_salt:salt}).select().single();
+    if(error){toast('Não consegui salvar o PIN.');return false;}
+    config=data;fecharPin();toast('PIN dos pais atualizado!');return true;
+  });
+}
+async function sair(){
+  await sb.auth.signOut();
+  user=null;criancas=[];tarefas=[];conclusoes=[];metas=[];config=null;
+  selectedChildId=null;parentChildId=null;mode='login';render();
+}
+async function instalarApp(){
+  if(!installPrompt)return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt=null;render();
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;if(mode==='lock'||mode==='pais')render();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user)recarregarSuave();});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&document.getElementById('pin-valor')&&document.activeElement.id==='pin-valor')confirmarPin();
+});
 
-  <!-- Modal: Login Administrador -->
-  <div id="loginModal" data-modal class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
-    <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-800">
-      <div class="flex items-center justify-between">
-        <h2 id="loginModalTitle" class="text-lg font-extrabold text-slate-900 dark:text-white">🔐 Acesso Administrador</h2>
-        <button type="button" id="closeLoginModalBtn" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">✕</button>
-      </div>
-      <p class="mt-1.5 text-xs text-slate-600 dark:text-slate-300">Entre com seu e-mail e senha cadastrados no <strong>Supabase Auth</strong> para gerenciar pagamentos, férias e meses.</p>
-      <form id="loginForm" class="mt-4 space-y-4">
-        <div>
-          <label for="adminEmailInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">E-mail</label>
-          <input type="email" id="adminEmailInput" required autocomplete="email" inputmode="email" placeholder="seu-email@exemplo.com" class="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 text-sm text-slate-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
-        </div>
-        <div>
-          <label for="adminPasswordInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Senha</label>
-          <input type="password" id="adminPasswordInput" required autocomplete="current-password" placeholder="••••••••" class="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 text-sm text-slate-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
-        </div>
-        <div id="loginErrorBox" class="hidden rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400">E-mail ou senha inválidos.</div>
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" id="cancelLoginBtn" class="rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700">Cancelar</button>
-          <button type="submit" id="submitLoginBtn" class="rounded-xl bg-amber-500 px-5 py-2.5 text-xs font-extrabold text-stone-950 hover:bg-amber-400 disabled:opacity-50">Entrar</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Criar Novo Mês -->
-  <div id="newMonthModal" data-modal class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="newMonthModalTitle">
-    <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-800">
-      <h2 id="newMonthModalTitle" class="text-lg font-extrabold text-slate-900 dark:text-white">🗓️ Criar Nova Competência</h2>
-      <p class="mt-1.5 text-xs text-slate-600 dark:text-slate-300">O histórico de <strong id="currentMonthModalLabel" class="text-amber-600 dark:text-amber-400">...</strong> continuará salvo. Os participantes serão clonados para o novo mês.</p>
-      <form id="newMonthForm" class="mt-4 space-y-4">
-        <div>
-          <label for="newMonthInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Competência (Mês / Ano)</label>
-          <input type="month" id="newMonthInput" required class="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 text-sm font-bold text-slate-900 outline-none focus:border-amber-500 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
-        </div>
-        <div>
-          <label for="newMonthQuotaInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Cota Padrão do Mês (R$)</label>
-          <input type="number" id="newMonthQuotaInput" min="1" step="0.5" value="25" inputmode="decimal" required class="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 text-sm font-bold text-slate-900 outline-none focus:border-amber-500 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
-        </div>
-        <label class="flex cursor-pointer items-center gap-2.5 text-xs text-slate-700 dark:text-slate-300">
-          <input type="checkbox" id="keepVacationCheck" checked class="h-5 w-5 rounded border-slate-400 text-amber-500 focus:ring-amber-500" />
-          <span>Manter quem está em <strong>FÉRIAS</strong> (demais iniciam como <strong>PENDENTE</strong>)</span>
-        </label>
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" id="cancelNewMonthBtn" class="rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700">Cancelar</button>
-          <button type="submit" class="rounded-xl bg-amber-500 px-5 py-2.5 text-xs font-extrabold text-stone-950 hover:bg-amber-400">Criar Mês</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Adicionar Participante -->
-  <div id="addParticipantModal" data-modal class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="addPartModalTitle">
-    <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-800">
-      <h2 id="addPartModalTitle" class="text-lg font-extrabold text-slate-900 dark:text-white">➕ Adicionar Participante</h2>
-      <p class="mt-1 text-xs text-slate-600 dark:text-slate-300">Incluir novo integrante na competência <strong id="addPartMonthLabel" class="text-amber-600 dark:text-amber-400">...</strong>.</p>
-      <form id="addParticipantForm" class="mt-4 space-y-4">
-        <div>
-          <label for="partNameInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Nome do Participante</label>
-          <input type="text" id="partNameInput" required autocomplete="off" placeholder="Ex: Carlos" class="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 text-sm text-slate-900 outline-none focus:border-amber-500 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label for="partQuotaInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Cota (R$)</label>
-            <input type="number" id="partQuotaInput" min="0" step="0.5" value="25" inputmode="decimal" required class="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 text-sm font-bold text-slate-900 outline-none focus:border-amber-500 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
-          </div>
-          <div>
-            <label for="partStatusSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Status Inicial</label>
-            <select id="partStatusSelect" class="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-3 text-sm font-semibold text-slate-900 outline-none focus:border-amber-500 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
-              <option value="PENDENTE">PENDENTE</option><option value="PAGO">PAGO</option><option value="FERIAS">FÉRIAS</option>
-            </select>
-          </div>
-        </div>
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" id="cancelAddPartBtn" class="rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700">Cancelar</button>
-          <button type="submit" class="rounded-xl bg-amber-500 px-5 py-2.5 text-xs font-extrabold text-stone-950 hover:bg-amber-400">Salvar Participante</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Editar Chave PIX / Cota Geral -->
-  <div id="editConfigModal" data-modal class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="editConfigTitle">
-    <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-800">
-      <h2 id="editConfigTitle" class="text-lg font-extrabold text-slate-900 dark:text-white">⚙️ Configurar PIX e Cota do Mês</h2>
-      <p class="mt-1 text-xs text-slate-600 dark:text-slate-300">Altere a chave PIX desta competência ou reajuste a cota mensal dos participantes.</p>
-      <form id="editConfigForm" class="mt-4 space-y-4">
-        <div>
-          <label for="configPixInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Chave PIX</label>
-          <input type="text" id="configPixInput" required autocomplete="off" class="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 font-mono text-sm font-bold text-slate-900 outline-none focus:border-amber-500 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
-        </div>
-        <div>
-          <label for="configBatchQuotaInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Atualizar Cota de Todos no Mês (Opcional - R$)</label>
-          <input type="number" id="configBatchQuotaInput" min="0" step="0.5" inputmode="decimal" placeholder="Deixe em branco para manter cotas atuais" class="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 text-sm font-bold text-slate-900 outline-none focus:border-amber-500 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
-        </div>
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" id="cancelConfigBtn" class="rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700">Cancelar</button>
-          <button type="submit" class="rounded-xl bg-amber-500 px-5 py-2.5 text-xs font-extrabold text-stone-950 hover:bg-amber-400">Salvar Alterações</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Confirmar Remoção -->
-  <div id="removeConfirmModal" data-modal class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="removeConfirmTitle">
-    <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-800">
-      <h2 id="removeConfirmTitle" class="text-lg font-extrabold text-slate-900 dark:text-white">🗑️ Remover Participante</h2>
-      <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">Tem certeza que deseja remover <strong id="removeTargetName" class="text-slate-900 dark:text-white">Participante</strong> desta competência? A meta mensal será recalculada automaticamente.</p>
-      <div class="mt-5 flex items-center justify-end gap-2">
-        <button type="button" id="cancelRemoveBtn" class="rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700">Cancelar</button>
-        <button type="button" id="confirmRemoveBtn" class="rounded-xl bg-rose-600 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-rose-500">Sim, Remover</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Cabeçalho -->
-  <header id="inicio" class="sticky top-0 z-30 border-b border-stone-800 bg-stone-950 text-white shadow-lg" style="padding-top: env(safe-area-inset-top)">
-    <div class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-      <div class="flex items-center gap-3.5">
-        <img src="icon-192.png" alt="" class="h-12 w-12 shrink-0 rounded-2xl shadow-inner" />
-        <div>
-          <div class="flex flex-wrap items-center gap-2">
-            <h1 class="text-lg font-extrabold tracking-tight text-white sm:text-xl">☕ Vaquinha do Café</h1>
-            <span id="connectionBadge" class="inline-flex items-center gap-1.5 rounded-full border border-slate-600 bg-slate-800/90 px-2.5 py-0.5 text-[11px] font-bold text-slate-200">
-              <span class="h-2 w-2 rounded-full bg-amber-400"></span><span id="connectionBadgeText">Conectando...</span>
-            </span>
-          </div>
-          <p class="mt-0.5 text-xs text-stone-300">Controle Mensal de Rateio • Competência: <strong id="headerSubtitleMonth" class="text-amber-300">—</strong></p>
-        </div>
-      </div>
-      <div class="flex flex-wrap items-center gap-2.5">
-        <div id="historico" class="flex items-center gap-1.5 rounded-xl border border-stone-700 bg-stone-900 px-2.5 py-1.5">
-          <span class="text-xs font-bold text-stone-400" title="Histórico Mensal">📅</span>
-          <select id="monthHistorySelect" aria-label="Selecionar competência mensal" class="bg-transparent text-xs font-extrabold text-amber-300 outline-none cursor-pointer py-1.5">
-            <option value="" class="bg-stone-900 text-white">CARREGANDO…</option>
-          </select>
-        </div>
-        <button type="button" id="btnInstallApp" class="hidden items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2.5 text-xs font-extrabold text-stone-950 shadow hover:bg-amber-400 active:scale-95 transition">📲 Instalar app</button>
-        <button type="button" id="btnOpenNewMonth" class="hidden items-center gap-1.5 rounded-xl bg-amber-500 px-3 py-2.5 text-xs font-extrabold text-stone-950 shadow hover:bg-amber-400 active:scale-95 transition"><span>+ Novo Mês</span></button>
-        <button type="button" id="btnToggleTheme" title="Alternar Tema Claro / Escuro" class="inline-flex items-center gap-1.5 rounded-xl border border-stone-700 bg-stone-900 px-3 py-2.5 text-xs font-bold text-stone-200 hover:border-amber-500/50 hover:text-amber-300 active:scale-95 transition">
-          <span id="themeIcon">☀️</span><span id="themeLabel">Tema Claro</span>
-        </button>
-        <button type="button" id="btnAdminLogin" class="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2.5 text-xs font-extrabold text-amber-300 hover:bg-amber-500/25 active:scale-95 transition"><span>🔐 Entrar como Admin</span></button>
-        <div id="adminSessionBar" class="hidden items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5">
-          <span id="adminUserEmailText" class="max-w-[150px] truncate text-xs font-bold text-emerald-300">admin</span>
-          <button type="button" id="btnAdminLogout" class="rounded-lg bg-rose-600 px-2.5 py-1.5 text-[11px] font-extrabold text-white hover:bg-rose-500 active:scale-95 transition">🚪 Sair</button>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <div id="statusAlertBanner" class="hidden border-b border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-900 dark:text-amber-200">
-    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-      <span id="statusAlertText" class="font-medium">Aguardando inicialização do mês pelo administrador.</span>
-      <button type="button" id="btnRetryConnection" class="rounded-lg bg-amber-500 px-3 py-1.5 text-[11px] font-extrabold text-stone-950 hover:bg-amber-400">↻ Atualizar</button>
-    </div>
-  </div>
-
-  <main class="mx-auto w-full max-w-7xl flex-1 space-y-5 px-4 py-5 sm:px-6 md:space-y-6 md:py-6">
-
-    <!-- Resumo mobile -->
-    <section class="md:hidden rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700/80 dark:bg-slate-800" aria-label="Resumo do mês">
-      <div class="flex items-center justify-between">
-        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Arrecadado</span>
-        <span id="mobileProgressPct" class="rounded-full bg-cyan-500/15 px-2.5 py-0.5 text-xs font-extrabold text-cyan-700 dark:text-cyan-300">0,0% da meta</span>
-      </div>
-      <div id="mobileArrecadado" class="mt-1.5 text-4xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400">R$ 0,00</div>
-      <div class="mt-3 h-3 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-        <div id="mobileProgressBar" class="h-full rounded-full bg-gradient-to-r from-amber-500 to-emerald-500 transition-all duration-300" style="width:0%"></div>
-      </div>
-      <div class="mt-2.5 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-        <span>Meta <strong id="mobileMeta" class="text-slate-800 dark:text-slate-100">R$ 0,00</strong></span>
-        <span>Faltam <strong id="mobileFalta" class="text-rose-600 dark:text-rose-400">R$ 0,00</strong></span>
-      </div>
-      <div class="mt-4 grid grid-cols-3 gap-2 text-center">
-        <div class="rounded-2xl bg-emerald-500/10 py-2.5"><div id="mobileCountPaid" class="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">0</div><div class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Pagos</div></div>
-        <div class="rounded-2xl bg-rose-500/10 py-2.5"><div id="mobileCountPending" class="text-lg font-extrabold text-rose-600 dark:text-rose-400">0</div><div class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Pendentes</div></div>
-        <div class="rounded-2xl bg-cyan-500/10 py-2.5"><div id="mobileCountVacation" class="text-lg font-extrabold text-cyan-700 dark:text-cyan-300">0</div><div class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Férias</div></div>
-      </div>
-    </section>
-
-    <!-- KPIs desktop -->
-    <section class="hidden md:grid md:grid-cols-2 xl:grid-cols-4 gap-4" aria-label="Indicadores Financeiros">
-      <div class="rounded-2xl border border-slate-200 border-l-4 border-l-emerald-500 bg-white p-5 shadow-sm dark:border-slate-700/80 dark:border-l-emerald-500 dark:bg-slate-800">
-        <div class="flex items-center justify-between"><span class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Arrecadado</span><span class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15 text-sm">💰</span></div>
-        <div id="kpiArrecadado" class="mt-2 text-3xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400">R$ 0,00</div>
-        <p class="mt-2 text-xs text-slate-500 dark:text-slate-400"><strong id="kpiPagosSub" class="text-slate-700 dark:text-slate-200">0</strong> contribuições confirmadas</p>
-      </div>
-      <div class="rounded-2xl border border-slate-200 border-l-4 border-l-amber-500 bg-white p-5 shadow-sm dark:border-slate-700/80 dark:border-l-amber-500 dark:bg-slate-800">
-        <div class="flex items-center justify-between"><span class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Meta Geral do Mês</span><span class="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/15 text-sm">🎯</span></div>
-        <div id="kpiMetaGeral" class="mt-2 text-3xl font-extrabold tracking-tight text-amber-600 dark:text-amber-400">R$ 0,00</div>
-        <p id="kpiMetaFormula" class="mt-2 text-xs text-slate-500 dark:text-slate-400">0 ativos · férias isentos da meta</p>
-      </div>
-      <div class="rounded-2xl border border-slate-200 border-l-4 border-l-rose-500 bg-white p-5 shadow-sm dark:border-slate-700/80 dark:border-l-rose-500 dark:bg-slate-800">
-        <div class="flex items-center justify-between"><span class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Falta Arrecadar</span><span class="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-500/15 text-sm">⏳</span></div>
-        <div id="kpiFaltaArrecadar" class="mt-2 text-3xl font-extrabold tracking-tight text-rose-600 dark:text-rose-400">R$ 0,00</div>
-        <p class="mt-2 text-xs text-slate-500 dark:text-slate-400"><strong id="kpiPendentesSub" class="text-rose-600 dark:text-rose-400">0</strong> pendentes no mês</p>
-      </div>
-      <div class="rounded-2xl border border-slate-200 border-l-4 border-l-cyan-500 bg-white p-5 shadow-sm dark:border-slate-700/80 dark:border-l-cyan-500 dark:bg-slate-800">
-        <div class="flex items-center justify-between"><span class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Progresso da Meta</span><span id="kpiProgressoPct" class="rounded-full bg-cyan-500/15 px-2.5 py-0.5 text-xs font-extrabold text-cyan-700 dark:text-cyan-300">0,0%</span></div>
-        <div class="mt-3 h-3 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"><div id="kpiProgressBar" class="h-full rounded-full bg-gradient-to-r from-amber-500 to-emerald-500 transition-all duration-300" style="width:0%"></div></div>
-        <div class="mt-3 flex flex-wrap items-center justify-between gap-1 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-          <span class="text-emerald-600 dark:text-emerald-400">✅ <span id="countPaidBadge">0</span> Pagos</span>
-          <span class="text-rose-600 dark:text-rose-400">⏳ <span id="countPendingBadge">0</span> Pend.</span>
-          <span class="text-cyan-600 dark:text-cyan-400">🏖️ <span id="countVacationBadge">0</span> Férias</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- Gráfico + PIX -->
-    <section class="grid grid-cols-1 gap-5 md:gap-6 lg:grid-cols-12">
-      <div class="order-2 lg:order-1 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700/80 dark:bg-slate-800 lg:col-span-7">
-        <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-100">📊 Distribuição Financeira &amp; Status</h2>
-        <p class="text-xs text-slate-500 dark:text-slate-400">Comparativo em tempo real entre Arrecadado, Pendente e Isenção por Férias</p>
-        <div class="relative h-56 md:h-60 w-full mt-3"><canvas id="financeChart"></canvas></div>
-      </div>
-
-      <div class="order-1 lg:order-2 flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700/80 dark:bg-slate-800 lg:col-span-5">
-        <div class="space-y-4">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-100">🔑 Pagamento &amp; Grupo</h2>
-            <button type="button" id="btnOpenEditConfig" class="hidden rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-700 hover:bg-amber-500/25 dark:text-amber-300">⚙️ Editar PIX / Cota</button>
-          </div>
-          <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
-            <span class="block text-[11px] font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300">Chave PIX Oficial do Mês</span>
-            <div class="mt-2 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-              <span id="pixKeyDisplay" class="break-all font-mono text-base font-extrabold text-slate-900 dark:text-white sm:text-lg">—</span>
-              <button type="button" id="btnCopyPix" class="shrink-0 rounded-xl bg-amber-500 px-4 py-3 text-sm font-extrabold text-stone-950 shadow hover:bg-amber-400 active:scale-95 transition">📋 Copiar Chave PIX</button>
-            </div>
-          </div>
-          <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-300">Envie o resumo atualizado diretamente no grupo do WhatsApp com lista de pagantes, pendentes, integrantes em férias e a chave PIX.</p>
-        </div>
-        <div class="mt-5 pt-4 border-t border-slate-200 dark:border-slate-700">
-          <button type="button" id="btnCopyWhatsApp" class="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3.5 text-sm font-extrabold text-white shadow-md hover:bg-emerald-500 active:scale-[0.99] transition"><span>📱 Copiar Mensagem WhatsApp</span></button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Participantes -->
-    <section id="participantes" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700/80 dark:bg-slate-800" aria-label="Participantes">
-      <div class="flex flex-col gap-3 border-b border-slate-200 bg-slate-50/80 p-5 dark:border-slate-700 dark:bg-slate-800/90">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 class="text-base font-extrabold text-slate-900 dark:text-white">👥 Participantes — <span id="tableMonthTitle" class="text-amber-600 dark:text-amber-400">—</span></h2>
-            <p id="tableModeHint" class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Modo leitura pública. Faça login como Admin para registrar pagamentos ou ativar férias.</p>
-          </div>
-          <button type="button" id="btnOpenAddParticipant" class="hidden items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-4 py-3 text-xs font-extrabold text-stone-950 shadow hover:bg-amber-400 active:scale-95 transition"><span>+ Adicionar Participante</span></button>
-        </div>
-        <div class="flex flex-col gap-2 sm:flex-row">
-          <input type="search" id="searchInput" placeholder="🔎 Buscar participante pelo nome…" autocomplete="off" class="w-full flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm text-slate-900 outline-none focus:border-amber-500 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
-          <select id="statusFilterSelect" aria-label="Filtrar participantes por status" class="rounded-xl border border-slate-300 bg-white px-3 py-3 text-xs font-bold text-slate-700 outline-none focus:border-amber-500 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200">
-            <option value="TODOS">Todos os Status</option><option value="PAGO">✅ Pagos</option><option value="PENDENTE">⏳ Pendentes</option><option value="FERIAS">🏖️ Em Férias</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Cartões (celular) -->
-      <div id="participantsCards" class="md:hidden divide-y divide-slate-200 dark:divide-slate-700/70"></div>
-
-      <!-- Tabela (desktop) -->
-      <div class="hidden md:block overflow-x-auto">
-        <table class="w-full border-collapse text-left">
-          <thead>
-            <tr class="border-b border-slate-200 bg-slate-100/70 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-400">
-              <th class="px-5 py-3.5">Participante</th><th class="px-4 py-3.5 text-right">Cota (R$)</th><th class="px-4 py-3.5 text-center">Status</th><th class="px-4 py-3.5 text-center">Data Pagamento</th><th id="actionsColHeader" class="hidden px-5 py-3.5 text-center">Ações Admin</th>
-            </tr>
-          </thead>
-          <tbody id="participantsTableBody" class="divide-y divide-slate-200 text-sm dark:divide-slate-700/70"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
-
-  <footer class="border-t border-slate-200 bg-white py-4 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">
-    <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6">
-      <span>☕ <strong>Vaquinha do Café</strong> • Controle Mensal Colaborativo</span>
-      <span>Sincronizado em tempo real via Supabase</span>
-    </div>
-  </footer>
-
-  <!-- Barra inferior (celular) -->
-  <nav class="bottom-nav fixed bottom-0 left-0 right-0 z-40 md:hidden border-t border-stone-800 bg-stone-950/95 backdrop-blur text-stone-300" aria-label="Navegação principal">
-    <div class="grid grid-cols-4 text-center text-[11px] font-bold">
-      <button type="button" data-nav="inicio" class="py-2.5 text-amber-400"><span class="block text-lg leading-none">🏠</span>Início</button>
-      <button type="button" data-nav="participantes" class="py-2.5"><span class="block text-lg leading-none">👥</span>Pessoas</button>
-      <button type="button" data-nav="historico" class="py-2.5"><span class="block text-lg leading-none">📅</span>Histórico</button>
-      <button type="button" data-nav="admin" class="py-2.5"><span class="block text-lg leading-none">🔐</span>Admin</button>
-    </div>
-  </nav>
-
-  <script>
-    (function () {
-      "use strict";
-
-      // ===== Configuração Supabase (mesma do projeto atual) =====
-      const SUPABASE_URL = "https://djernwqzdqvcchnabvil.supabase.co";
-      const SUPABASE_ANON_KEY = "sb_publishable_A7E1RxP2h0DJD72rXE5tSw_ZOM18hX6";
-      const DEFAULT_PIX = "71987072207";
-      const DEFAULT_QUOTA = 25;
-      const THEME_KEY = "vaquinha_cafe_theme_v2";
-      const SNAPSHOT_KEY = "vaquinha_cafe_snapshot_v1";
-      const DEFAULT_PARTICIPANTS = [
-        { nome:"Jackson", valor_devido:25, valor_pago:0, status:"PENDENTE", ordem:1 },
-        { nome:"Evilásio", valor_devido:25, valor_pago:0, status:"PENDENTE", ordem:2 },
-        { nome:"Júlio", valor_devido:25, valor_pago:0, status:"PENDENTE", ordem:3 },
-        { nome:"Mateus", valor_devido:25, valor_pago:0, status:"PENDENTE", ordem:4 },
-        { nome:"Fábio", valor_devido:25, valor_pago:0, status:"PENDENTE", ordem:5 },
-        { nome:"Deivinho", valor_devido:25, valor_pago:0, status:"PENDENTE", ordem:6 },
-        { nome:"Jonathas", valor_devido:25, valor_pago:0, status:"PENDENTE", ordem:7 },
-        { nome:"Enzo", valor_devido:25, valor_pago:0, status:"PENDENTE", ordem:8 }
-      ];
-      const MONTH_NAMES = ["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
-
-      const state = {
-        meses: [], activeCompetencia: getCurrentYearMonth(), participants: [],
-        isAdmin: false, adminEmail: "", statusFilter: "TODOS", search: "",
-        connectionMode: "CONNECTING", alertMessage: "", fromSnapshot: false
-      };
-      let supabaseClient = null, chartInstance = null, realtimeChannel = null;
-      let pendingRemoveId = null, toastTimeout = null, reloadTimer = null;
-
-      // ===== Utilidades =====
-      function getCurrentYearMonth(){ const n=new Date(); return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0"); }
-      function getNextYearMonth(ym){ if(!ym||!ym.includes("-")) return getCurrentYearMonth(); const p=ym.split("-"); let y=parseInt(p[0],10), m=parseInt(p[1],10)+1; if(m>12){m=1;y+=1;} return y+"-"+String(m).padStart(2,"0"); }
-      function formatCompetenciaPT(ym){ if(!ym||!ym.includes("-")) return "MÊS ATUAL"; const p=ym.split("-"); return (MONTH_NAMES[parseInt(p[1],10)-1]||p[1])+" / "+p[0]; }
-      function formatBRL(v){ return Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL",minimumFractionDigits:2}); }
-      function formatNumberBR(v){ return Number(v||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}); }
-      function formatDateBR(s){ if(!s) return "—"; const d=new Date(s); return isNaN(d.getTime())?"—":d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric"}); }
-      function escapeHTML(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;"); }
-      function normalizeText(s){ return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim(); }
-      function showToast(message, icon){
-        const toast=document.getElementById("toast");
-        document.getElementById("toastMessage").textContent=message;
-        document.getElementById("toastIcon").textContent=icon||"✅";
-        toast.classList.remove("hidden"); toast.classList.add("flex");
-        clearTimeout(toastTimeout);
-        toastTimeout=setTimeout(()=>{ toast.classList.add("hidden"); toast.classList.remove("flex"); },3200);
-      }
-      async function copyToClipboard(text, feedbackMsg){
-        try {
-          if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); showToast(feedbackMsg,"📋"); return; }
-          throw new Error("clipboard indisponível");
-        } catch(e){
-          const ta=document.createElement("textarea");
-          ta.value=text; ta.style.position="fixed"; ta.style.left="-9999px";
-          document.body.appendChild(ta); ta.focus(); ta.select();
-          try { document.execCommand("copy"); showToast(feedbackMsg,"📋"); }
-          catch(err){ showToast("Não foi possível copiar automaticamente.","⚠️"); }
-          document.body.removeChild(ta);
-        }
-      }
-      function applyTheme(theme){
-        const isDark = theme!=="light";
-        document.documentElement.classList.toggle("dark",isDark);
-        try{ localStorage.setItem(THEME_KEY,isDark?"dark":"light"); }catch(e){}
-        document.getElementById("themeIcon").textContent=isDark?"☀️":"🌙";
-        document.getElementById("themeLabel").textContent=isDark?"Tema Claro":"Tema Escuro";
-        const meta=document.querySelector('meta[name="theme-color"]');
-        if(meta) meta.setAttribute("content", isDark?"#451a03":"#f59e0b");
-      }
-      try{ applyTheme(localStorage.getItem(THEME_KEY)||"dark"); }catch(e){ applyTheme("dark"); }
-
-      // ===== Snapshot público para abertura offline (sem e-mail/sessão) =====
-      function saveSnapshot(){
-        try{
-          localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({
-            meses: state.meses, participants: state.participants,
-            activeCompetencia: state.activeCompetencia, savedAt: new Date().toISOString()
-          }));
-        }catch(e){}
-      }
-      function restoreSnapshot(){
-        try{
-          const raw=localStorage.getItem(SNAPSHOT_KEY); if(!raw) return false;
-          const snap=JSON.parse(raw);
-          if(!snap || !Array.isArray(snap.meses) || !Array.isArray(snap.participants)) return false;
-          state.meses=snap.meses; state.participants=snap.participants;
-          state.activeCompetencia=snap.activeCompetencia||getCurrentYearMonth();
-          state.fromSnapshot=true;
-          return snap.savedAt||true;
-        }catch(e){ return false; }
-      }
-
-      // ===== Supabase: leitura pública, escrita só admin =====
-      function initSupabaseClient(){
-        try{ if(window.supabase && typeof window.supabase.createClient==="function") supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY); }
-        catch(err){ console.error("Erro ao instanciar Supabase:",err); supabaseClient=null; }
-      }
-      async function checkCurrentSession(){
-        if(!supabaseClient) return;
-        try{
-          const res=await supabaseClient.auth.getSession();
-          const user=res && res.data && res.data.session ? res.data.session.user : null;
-          state.isAdmin=Boolean(user); state.adminEmail=user?(user.email||""):"";
-        }catch(err){ state.isAdmin=false; state.adminEmail=""; }
-      }
-      async function loadDashboardData(preferredCompetencia){
-        if(!supabaseClient){
-          state.connectionMode="OFFLINE";
-          if(!state.fromSnapshot) state.alertMessage="Não foi possível carregar o cliente Supabase. Verifique sua conexão.";
-          renderAll(); return;
-        }
-        try{
-          const mesesRes=await supabaseClient.from("vaquinha_meses").select("*").order("competencia",{ascending:false});
-          if(mesesRes.error) throw mesesRes.error;
-          state.meses=Array.isArray(mesesRes.data)?mesesRes.data:[];
-
-          if(state.meses.length===0){
-            state.activeCompetencia=getCurrentYearMonth();
-            if(state.isAdmin){ await ensureMonthExistsForAdmin(state.activeCompetencia,DEFAULT_QUOTA,false); return; }
-            state.participants=[]; state.connectionMode="PUBLIC"; state.fromSnapshot=false;
-            state.alertMessage="Aguardando inicialização do mês pelo administrador.";
-            renderAll(); return;
-          }
-          let target=preferredCompetencia||state.activeCompetencia;
-          if(!target || !state.meses.some(m=>m.competencia===target)) target=state.meses[0].competencia;
-          state.activeCompetencia=target;
-
-          const partRes=await supabaseClient.from("vaquinha_participantes").select("*")
-            .eq("competencia",target).order("ordem",{ascending:true}).order("nome",{ascending:true});
-          if(partRes.error) throw partRes.error;
-          state.participants=Array.isArray(partRes.data)?partRes.data:[];
-          state.connectionMode=state.isAdmin?"ADMIN":"PUBLIC";
-          state.fromSnapshot=false;
-          state.alertMessage=state.participants.length===0
-            ? (state.isAdmin?"Nenhum participante cadastrado neste mês. Adicione acima.":"Aguardando inicialização dos participantes pelo administrador.")
-            : "";
-          saveSnapshot();
-          renderAll();
-        }catch(err){
-          console.error("Erro ao consultar Supabase:",err);
-          state.connectionMode="OFFLINE";
-          state.alertMessage=state.fromSnapshot||state.participants.length
-            ? "Você está offline. Mostrando o último estado salvo neste aparelho — pagamentos exigem internet."
-            : "Não foi possível sincronizar com o banco no momento. Tente atualizar.";
-          renderAll();
-        }
-      }
-      function scheduleReload(){
-        clearTimeout(reloadTimer);
-        reloadTimer=setTimeout(()=>loadDashboardData(state.activeCompetencia),400);
-      }
-      async function ensureMonthExistsForAdmin(competencia, quotaValue, keepVacation){
-        if(!state.isAdmin||!supabaseClient) return;
-        quotaValue=quotaValue==null?DEFAULT_QUOTA:quotaValue;
-        try{
-          const existing=await supabaseClient.from("vaquinha_meses").select("*").eq("competencia",competencia).maybeSingle();
-          const currentMes=state.meses.find(m=>m.competencia===state.activeCompetencia);
-          const pixToUse=(currentMes&&currentMes.chave_pix)?currentMes.chave_pix:DEFAULT_PIX;
-          if(!existing.data){
-            const ins=await supabaseClient.from("vaquinha_meses").insert([{competencia:competencia,chave_pix:pixToUse,fechado:false}]);
-            if(ins.error) throw ins.error;
-          }
-          const parts=await supabaseClient.from("vaquinha_participantes").select("id").eq("competencia",competencia);
-          if(!parts.data||parts.data.length===0){
-            const base=state.participants.length>0?state.participants:DEFAULT_PARTICIPANTS;
-            const rows=base.map((p,idx)=>({
-              competencia:competencia, nome:p.nome,
-              valor_devido:Number(quotaValue)||DEFAULT_QUOTA, valor_pago:0,
-              status:(keepVacation&&p.status==="FERIAS")?"FERIAS":"PENDENTE",
-              ordem:p.ordem!=null?p.ordem:idx+1
-            }));
-            const insP=await supabaseClient.from("vaquinha_participantes").insert(rows);
-            if(insP.error) throw insP.error;
-          }
-          await loadDashboardData(competencia);
-        }catch(err){ console.error("Erro ao inicializar mês pelo Admin:",err); showToast("Erro ao criar dados iniciais no Supabase.","⚠️"); }
-      }
-      function subscribeRealtime(){
-        if(!supabaseClient) return;
-        try{
-          if(realtimeChannel) supabaseClient.removeChannel(realtimeChannel);
-          realtimeChannel=supabaseClient.channel("vaquinha-cafe-realtime")
-            .on("postgres_changes",{event:"*",schema:"public",table:"vaquinha_meses"},scheduleReload)
-            .on("postgres_changes",{event:"*",schema:"public",table:"vaquinha_participantes"},(payload)=>{
-              const comp=(payload.new&&payload.new.competencia)||(payload.old&&payload.old.competencia);
-              if(!comp||comp===state.activeCompetencia) scheduleReload();
-            }).subscribe();
-        }catch(err){ console.warn("Realtime não pôde ser iniciado:",err); }
-      }
-
-      // ===== Ações admin =====
-      function requireOnline(){
-        if(navigator.onLine) return true;
-        showToast("Sem internet: pagamentos e alterações exigem conexão.","📴"); return false;
-      }
-      async function togglePaymentStatus(id){
-        if(!state.isAdmin||!supabaseClient||!requireOnline()) return;
-        const person=state.participants.find(p=>String(p.id)===String(id)); if(!person) return;
-        if(person.status==="FERIAS"){ showToast(person.nome+" está em FÉRIAS. Clique em \"↩️ Voltar\" primeiro.","🏖️"); return; }
-        const isPaid=person.status==="PAGO";
-        const due=Math.max(0,parseFloat(person.valor_devido)||0);
-        const res=await supabaseClient.from("vaquinha_participantes")
-          .update({status:isPaid?"PENDENTE":"PAGO",valor_pago:isPaid?0:due,atualizado_em:new Date().toISOString()}).eq("id",id);
-        if(res.error){ showToast("Erro ao atualizar pagamento.","⚠️"); return; }
-        await loadDashboardData(state.activeCompetencia);
-        showToast(isPaid?person.nome+" voltou para PENDENTE.":"Pagamento de "+person.nome+" registrado!", isPaid?"↩️":"✅");
-      }
-      async function toggleVacationStatus(id){
-        if(!state.isAdmin||!supabaseClient||!requireOnline()) return;
-        const person=state.participants.find(p=>String(p.id)===String(id)); if(!person) return;
-        const isVacation=person.status==="FERIAS";
-        const res=await supabaseClient.from("vaquinha_participantes")
-          .update({status:isVacation?"PENDENTE":"FERIAS",valor_pago:0,atualizado_em:new Date().toISOString()}).eq("id",id);
-        if(res.error){ showToast("Erro ao atualizar status de férias.","⚠️"); return; }
-        await loadDashboardData(state.activeCompetencia);
-        showToast(isVacation?person.nome+" retornou das férias e entrou na meta.":person.nome+" marcado em FÉRIAS (isento no mês).", isVacation?"↩️":"🏖️");
-      }
-      async function addParticipant(nome,cota,status){
-        if(!state.isAdmin||!supabaseClient||!requireOnline()) return;
-        const clean=status==="FERIAS"?"FERIAS":(status==="PAGO"?"PAGO":"PENDENTE");
-        const nextOrdem=state.participants.length?Math.max.apply(null,state.participants.map(p=>Number(p.ordem)||0))+1:1;
-        const res=await supabaseClient.from("vaquinha_participantes").insert([{
-          competencia:state.activeCompetencia,nome:nome,valor_devido:cota,
-          valor_pago:clean==="PAGO"?cota:0,status:clean,ordem:nextOrdem}]);
-        if(res.error){ showToast("Erro ao adicionar participante.","⚠️"); return; }
-        await loadDashboardData(state.activeCompetencia); showToast(nome+" adicionado ao mês!","➕");
-      }
-      async function removeParticipantConfirmed(){
-        if(!state.isAdmin||!supabaseClient||!pendingRemoveId||!requireOnline()) return;
-        const target=state.participants.find(p=>String(p.id)===String(pendingRemoveId));
-        const name=target?target.nome:"Participante";
-        const res=await supabaseClient.from("vaquinha_participantes").delete().eq("id",pendingRemoveId);
-        pendingRemoveId=null; closeModal("removeConfirmModal");
-        if(res.error){ showToast("Erro ao remover participante.","⚠️"); return; }
-        await loadDashboardData(state.activeCompetencia); showToast(name+" removido do mês.","🗑️");
-      }
-      async function saveMonthConfig(newPix,batchQuotaRaw){
-        if(!state.isAdmin||!supabaseClient||!requireOnline()) return;
-        const cleanPix=newPix.trim();
-        if(!cleanPix){ showToast("Informe uma chave PIX válida.","⚠️"); return; }
-        const pixRes=await supabaseClient.from("vaquinha_meses").update({chave_pix:cleanPix}).eq("competencia",state.activeCompetencia);
-        if(pixRes.error){ showToast("Erro ao atualizar chave PIX.","⚠️"); return; }
-        if(batchQuotaRaw!==""&&!isNaN(parseFloat(batchQuotaRaw))){
-          const newQuota=Math.max(0,parseFloat(batchQuotaRaw));
-          await Promise.all(state.participants.map(p=>supabaseClient.from("vaquinha_participantes")
-            .update({valor_devido:newQuota,valor_pago:p.status==="PAGO"?newQuota:0}).eq("id",p.id)));
-        }
-        closeModal("editConfigModal");
-        await loadDashboardData(state.activeCompetencia);
-        showToast("Configurações do mês atualizadas!","⚙️");
-      }
-
-      // ===== Cálculos e WhatsApp =====
-      function calculateMetrics(){
-        const list=state.participants;
-        const pagos=list.filter(p=>p.status==="PAGO");
-        const pendentes=list.filter(p=>p.status==="PENDENTE");
-        const ferias=list.filter(p=>p.status==="FERIAS");
-        const arrecadado=list.reduce((s,p)=>s+(parseFloat(p.valor_pago)||0),0);
-        const metaGeral=list.reduce((s,p)=>p.status==="FERIAS"?s:s+Math.max(0,parseFloat(p.valor_devido)||0),0);
-        const falta=Math.max(0,metaGeral-arrecadado);
-        return {pagos:pagos,pendentes:pendentes,ferias:ferias,ativosCount:list.length-ferias.length,
-          arrecadado:arrecadado,metaGeral:metaGeral,falta:falta,
-          progressoPct:metaGeral>0?(arrecadado/metaGeral)*100:0};
-      }
-      function currentPix(){
-        const mes=state.meses.find(m=>m.competencia===state.activeCompetencia);
-        return (mes&&mes.chave_pix)?mes.chave_pix:DEFAULT_PIX;
-      }
-      function buildWhatsAppSummary(){
-        const m=calculateMetrics();
-        const lines=["☕ *VAQUINHA DO CAFÉ - "+formatCompetenciaPT(state.activeCompetencia)+"* ☕","",
-          "📊 *Resumo Financeiro:*",
-          "✅ Arrecadado: R$ "+formatNumberBR(m.arrecadado)+" / Meta: R$ "+formatNumberBR(m.metaGeral),
-          "⏳ Falta: R$ "+formatNumberBR(m.falta),
-          "👥 Pagos: "+m.pagos.length+" | Pendentes: "+m.pendentes.length+" | Férias: "+m.ferias.length];
-        if(m.pagos.length){ lines.push("","✅ *Já Pagaram ("+m.pagos.length+"):*"); m.pagos.forEach(p=>lines.push("- "+p.nome)); }
-        if(m.pendentes.length){ lines.push("","⏳ *Pendentes ("+m.pendentes.length+"):*");
-          m.pendentes.forEach(p=>{ const due=Math.max(0,(parseFloat(p.valor_devido)||0)-(parseFloat(p.valor_pago)||0)); lines.push("- "+p.nome+" (R$ "+formatNumberBR(due)+")"); }); }
-        if(m.ferias.length){ lines.push("","🏖️ *Em Férias (isentos no mês):* "+m.ferias.map(p=>p.nome).join(", ")); }
-        lines.push("","🔑 *Chave PIX:* "+currentPix(),"Favor enviar o comprovante após transferir! 🙏");
-        return lines.join("\n");
-      }
-
-      // ===== Renderização =====
-      function renderHeaderAndControls(){
-        const mesTitle=formatCompetenciaPT(state.activeCompetencia);
-        document.getElementById("headerSubtitleMonth").textContent=mesTitle;
-        document.getElementById("tableMonthTitle").textContent=mesTitle;
-        const badge=document.getElementById("connectionBadge");
-        const badgeText=document.getElementById("connectionBadgeText");
-        const dot=badge.querySelector("span:first-child");
-        const modes={
-          ADMIN:["border-emerald-500/40 bg-emerald-500/15 text-emerald-300","bg-emerald-400","Admin Ativo"],
-          PUBLIC:["border-cyan-500/40 bg-cyan-500/15 text-cyan-300","bg-cyan-400","Modo Leitura"],
-          OFFLINE:["border-rose-500/40 bg-rose-500/15 text-rose-300","bg-rose-400","Offline"]
-        };
-        const mode=modes[state.connectionMode];
-        if(mode){
-          badge.className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold "+mode[0];
-          dot.className="h-2 w-2 rounded-full "+mode[1]; badgeText.textContent=mode[2];
-        } else badgeText.textContent="Conectando...";
-
-        const alertBanner=document.getElementById("statusAlertBanner");
-        if(state.alertMessage){ document.getElementById("statusAlertText").textContent=state.alertMessage; alertBanner.classList.remove("hidden"); }
-        else alertBanner.classList.add("hidden");
-
-        const select=document.getElementById("monthHistorySelect");
-        const mesesList=state.meses.length?state.meses:[{competencia:state.activeCompetencia}];
-        select.innerHTML=mesesList.map(m=>'<option value="'+escapeHTML(m.competencia)+'"'+(m.competencia===state.activeCompetencia?" selected":"")+' class="bg-stone-900 text-white">'+escapeHTML(formatCompetenciaPT(m.competencia))+"</option>").join("");
-        document.getElementById("pixKeyDisplay").textContent=currentPix();
-
-        const show=(id,on,flex)=>{ const el=document.getElementById(id); el.classList.toggle("hidden",!on); if(flex) el.classList.toggle(flex,on); };
-        show("btnAdminLogin",!state.isAdmin);
-        show("adminSessionBar",state.isAdmin,"flex");
-        if(state.isAdmin) document.getElementById("adminUserEmailText").textContent=state.adminEmail||"Admin";
-        show("btnOpenNewMonth",state.isAdmin,"inline-flex");
-        show("btnOpenAddParticipant",state.isAdmin,"inline-flex");
-        show("btnOpenEditConfig",state.isAdmin);
-        show("actionsColHeader",state.isAdmin);
-        document.getElementById("tableModeHint").textContent=state.isAdmin
-          ?"Modo Administrador ativo: marque pagamentos, ative férias ou gerencie participantes."
-          :"Modo leitura pública. Faça login como Admin para registrar pagamentos ou ativar férias.";
-      }
-      function renderKPIs(){
-        const m=calculateMetrics();
-        const pct=m.progressoPct.toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+"%";
-        document.getElementById("mobileArrecadado").textContent=formatBRL(m.arrecadado);
-        document.getElementById("mobileMeta").textContent=formatBRL(m.metaGeral);
-        document.getElementById("mobileFalta").textContent=formatBRL(m.falta);
-        document.getElementById("mobileProgressPct").textContent=pct+" da meta";
-        document.getElementById("mobileProgressBar").style.width=Math.min(100,m.progressoPct)+"%";
-        document.getElementById("mobileCountPaid").textContent=m.pagos.length;
-        document.getElementById("mobileCountPending").textContent=m.pendentes.length;
-        document.getElementById("mobileCountVacation").textContent=m.ferias.length;
-        document.getElementById("kpiArrecadado").textContent=formatBRL(m.arrecadado);
-        document.getElementById("kpiPagosSub").textContent=m.pagos.length;
-        document.getElementById("kpiMetaGeral").textContent=formatBRL(m.metaGeral);
-        document.getElementById("kpiMetaFormula").textContent=m.ativosCount+" "+(m.ativosCount===1?"ativo":"ativos")+" · "+m.ferias.length+" em férias (isentos)";
-        document.getElementById("kpiFaltaArrecadar").textContent=formatBRL(m.falta);
-        document.getElementById("kpiPendentesSub").textContent=m.pendentes.length;
-        document.getElementById("kpiProgressoPct").textContent=pct;
-        document.getElementById("kpiProgressBar").style.width=Math.min(100,m.progressoPct)+"%";
-        document.getElementById("countPaidBadge").textContent=m.pagos.length;
-        document.getElementById("countPendingBadge").textContent=m.pendentes.length;
-        document.getElementById("countVacationBadge").textContent=m.ferias.length;
-      }
-      function filteredParticipants(){
-        const q=normalizeText(state.search);
-        return state.participants.filter(p=>
-          (state.statusFilter==="TODOS"||p.status===state.statusFilter) &&
-          (!q||normalizeText(p.nome).includes(q)));
-      }
-      function statusBadge(p){
-        if(p.status==="PAGO") return '<span class="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-extrabold text-emerald-600 dark:text-emerald-400">✅ Pago</span>';
-        if(p.status==="FERIAS") return '<span class="inline-flex items-center gap-1 rounded-full border border-cyan-500/30 bg-cyan-500/15 px-2.5 py-0.5 text-xs font-extrabold text-cyan-700 dark:text-cyan-300">🏖️ Férias</span>';
-        return '<span class="inline-flex items-center gap-1 rounded-full border border-rose-500/30 bg-rose-500/15 px-2.5 py-0.5 text-xs font-extrabold text-rose-600 dark:text-rose-400">⏳ Pendente</span>';
-      }
-      function avatarClass(p){
-        return p.status==="FERIAS"?"bg-cyan-500/15 text-cyan-700 dark:text-cyan-300"
-          :p.status==="PAGO"?"bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-          :"bg-rose-500/15 text-rose-700 dark:text-rose-300";
-      }
-      function adminButtons(p,big){
-        const isPaid=p.status==="PAGO", isVacation=p.status==="FERIAS";
-        const pad=big?"px-3.5 py-2.5":"px-2.5 py-1.5";
-        return '<button type="button" data-action="toggle-pay" data-id="'+p.id+'"'+(isVacation?" disabled":"")+
-          ' class="rounded-lg '+pad+' text-xs font-extrabold transition '+
-          (isPaid?"border border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300":"bg-emerald-600 text-white hover:bg-emerald-500")+
-          (isVacation?" opacity-40 cursor-not-allowed":"")+'">'+(isPaid?"↩️ Desfazer Pago":"✅ Marcar Pago")+"</button>"+
-          '<button type="button" data-action="toggle-vacation" data-id="'+p.id+'" class="rounded-lg '+pad+' text-xs font-extrabold transition '+
-          (isVacation?"bg-cyan-600 text-white hover:bg-cyan-500":"border border-cyan-500/40 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300")+'">'+(isVacation?"↩️ Voltar":"🏖️ Férias")+"</button>"+
-          '<button type="button" data-action="remove" data-id="'+p.id+'" title="Remover participante" aria-label="Remover '+escapeHTML(p.nome)+'" class="rounded-lg border border-rose-500/30 bg-rose-500/10 '+pad+' text-xs font-bold text-rose-600 hover:bg-rose-600 hover:text-white dark:text-rose-400 transition">🗑️</button>';
-      }
-      function emptyMessage(){
-        if(state.participants.length===0) return "Nenhum participante registrado para esta competência.";
-        return "Nenhum participante encontrado com a busca/filtro selecionado.";
-      }
-      function renderParticipants(){
-        const filtered=filteredParticipants();
-        const cards=document.getElementById("participantsCards");
-        const tbody=document.getElementById("participantsTableBody");
-        if(filtered.length===0){
-          cards.innerHTML='<div class="px-5 py-10 text-center text-sm text-slate-500 dark:text-slate-400">'+emptyMessage()+"</div>";
-          tbody.innerHTML='<tr><td colspan="'+(state.isAdmin?5:4)+'" class="px-5 py-10 text-center text-sm text-slate-500 dark:text-slate-400">'+emptyMessage()+"</td></tr>";
-          return;
-        }
-        cards.innerHTML=filtered.map(p=>{
-          const isVacation=p.status==="FERIAS";
-          const quota=isVacation?0:(parseFloat(p.valor_devido)||0);
-          const dateLabel=p.status==="PAGO"?formatDateBR(p.atualizado_em||p.criado_em):"—";
-          return '<article class="px-4 py-3.5">'+
-            '<div class="flex items-center justify-between gap-3">'+
-              '<div class="flex items-center gap-2.5 min-w-0"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-extrabold '+avatarClass(p)+'">'+escapeHTML(String(p.nome).charAt(0).toUpperCase())+"</span>"+
-              '<div class="min-w-0"><div class="truncate font-bold text-slate-900 dark:text-white">'+escapeHTML(p.nome)+'</div>'+
-              '<div class="text-[11px] text-slate-500 dark:text-slate-400">'+(p.status==="PAGO"?"Pago em "+dateLabel:isVacation?"Isento neste mês":"Aguardando pagamento")+"</div></div></div>"+
-              '<div class="text-right shrink-0"><div class="font-extrabold '+(isVacation?"text-slate-400 line-through":"text-slate-900 dark:text-slate-100")+'">'+formatBRL(quota)+"</div>"+statusBadge(p)+"</div>"+
-            "</div>"+
-            (state.isAdmin?'<div class="mt-3 flex flex-wrap gap-1.5">'+adminButtons(p,true)+"</div>":"")+
-          "</article>";
-        }).join("");
-
-        tbody.innerHTML=filtered.map(p=>{
-          const isVacation=p.status==="FERIAS";
-          const quota=isVacation?0:(parseFloat(p.valor_devido)||0);
-          const dateLabel=p.status==="PAGO"?formatDateBR(p.atualizado_em||p.criado_em):"—";
-          return '<tr class="transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/30">'+
-            '<td class="px-5 py-3.5 font-bold text-slate-900 dark:text-white"><div class="flex items-center gap-2.5"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-extrabold '+avatarClass(p)+'">'+escapeHTML(String(p.nome).charAt(0).toUpperCase())+"</span><span>"+escapeHTML(p.nome)+"</span></div></td>"+
-            '<td class="px-4 py-3.5 text-right font-extrabold '+(isVacation?"text-slate-400 line-through":"text-slate-900 dark:text-slate-100")+'">'+formatBRL(quota)+"</td>"+
-            '<td class="px-4 py-3.5 text-center">'+statusBadge(p)+"</td>"+
-            '<td class="px-4 py-3.5 text-center text-xs font-medium text-slate-500 dark:text-slate-400">'+dateLabel+"</td>"+
-            (state.isAdmin?'<td class="px-5 py-3.5 text-center"><div class="inline-flex flex-wrap items-center justify-center gap-1.5">'+adminButtons(p,false)+"</div></td>":"")+
-          "</tr>";
-        }).join("");
-      }
-      function renderChart(){
-        if(typeof Chart==="undefined") return;
-        const canvas=document.getElementById("financeChart"); if(!canvas) return;
-        const m=calculateMetrics();
-        const isento=m.ferias.reduce((s,p)=>s+(parseFloat(p.valor_devido)||0),0);
-        const isDark=document.documentElement.classList.contains("dark");
-        const data=[m.arrecadado,m.falta,isento];
-        if(chartInstance){
-          chartInstance.data.datasets[0].data=data;
-          chartInstance.data.datasets[0].borderColor=isDark?"#1e293b":"#ffffff";
-          chartInstance.options.plugins.legend.position=window.innerWidth<768?"bottom":"right";
-          chartInstance.options.plugins.legend.labels.color=isDark?"#cbd5e1":"#334155";
-          chartInstance.update();
-          return;
-        }
-        chartInstance=new Chart(canvas.getContext("2d"),{
-          type:"doughnut",
-          data:{labels:["Arrecadado (R$)","Falta Arrecadar (R$)","Isento Férias (R$)"],
-            datasets:[{data:data,backgroundColor:["#10b981","#f43f5e","#06b6d4"],
-              borderColor:isDark?"#1e293b":"#ffffff",borderWidth:3,hoverOffset:6}]},
-          options:{responsive:true,maintainAspectRatio:false,cutout:"65%",
-            plugins:{legend:{position:window.innerWidth<768?"bottom":"right",
-              labels:{color:isDark?"#cbd5e1":"#334155",padding:16,font:{family:"Inter",size:12,weight:"600"}}},
-              tooltip:{callbacks:{label:(ctx)=>" "+ctx.label+": "+formatBRL(ctx.parsed)}}}}
-        });
-      }
-      function renderAll(){
-        try{ renderHeaderAndControls(); renderKPIs(); renderParticipants(); renderChart(); }
-        catch(err){ console.error("Erro durante renderAll:",err); }
-      }
-
-      // ===== Modais e eventos =====
-      function openModal(id){ const el=document.getElementById(id); if(el){ el.classList.remove("hidden"); el.classList.add("flex"); } }
-      function closeModal(id){ const el=document.getElementById(id); if(el){ el.classList.add("hidden"); el.classList.remove("flex"); } }
-      function openLogin(){
-        document.getElementById("loginErrorBox").classList.add("hidden");
-        document.getElementById("adminPasswordInput").value="";
-        openModal("loginModal");
-        setTimeout(()=>document.getElementById("adminEmailInput").focus(),60);
-      }
-      function bindUIEvents(){
-        document.getElementById("btnToggleTheme").addEventListener("click",()=>{
-          applyTheme(document.documentElement.classList.contains("dark")?"light":"dark"); renderChart();
-        });
-        document.getElementById("btnCopyPix").addEventListener("click",()=>copyToClipboard(currentPix(),"Chave PIX copiada!"));
-        document.getElementById("btnCopyWhatsApp").addEventListener("click",()=>copyToClipboard(buildWhatsAppSummary(),"Mensagem copiada para o WhatsApp!"));
-        document.getElementById("btnAdminLogin").addEventListener("click",openLogin);
-        document.getElementById("closeLoginModalBtn").addEventListener("click",()=>closeModal("loginModal"));
-        document.getElementById("cancelLoginBtn").addEventListener("click",()=>closeModal("loginModal"));
-
-        document.getElementById("loginForm").addEventListener("submit",async(e)=>{
-          e.preventDefault(); if(!supabaseClient||!requireOnline()) return;
-          const email=document.getElementById("adminEmailInput").value.trim();
-          const password=document.getElementById("adminPasswordInput").value;
-          const errorBox=document.getElementById("loginErrorBox");
-          const submitBtn=document.getElementById("submitLoginBtn");
-          errorBox.classList.add("hidden"); submitBtn.disabled=true; submitBtn.textContent="Entrando...";
-          try{
-            const res=await supabaseClient.auth.signInWithPassword({email:email,password:password});
-            if(res.error||!res.data||!res.data.user){
-              errorBox.textContent="E-mail ou senha inválidos. Verifique suas credenciais.";
-              errorBox.classList.remove("hidden");
-            }else{
-              state.isAdmin=true; state.adminEmail=res.data.user.email||email;
-              closeModal("loginModal"); showToast("Bem-vindo, "+state.adminEmail+"!","🔓");
-              await ensureMonthExistsForAdmin(state.activeCompetencia||getCurrentYearMonth(),DEFAULT_QUOTA,false);
-            }
-          }catch(err){ errorBox.textContent="Falha de conexão ao autenticar."; errorBox.classList.remove("hidden"); }
-          finally{ submitBtn.disabled=false; submitBtn.textContent="Entrar"; }
-        });
-
-        document.getElementById("btnAdminLogout").addEventListener("click",async()=>{
-          if(supabaseClient) await supabaseClient.auth.signOut();
-          state.isAdmin=false; state.adminEmail=""; state.connectionMode=navigator.onLine?"PUBLIC":"OFFLINE";
-          renderAll(); showToast("Sessão encerrada. Modo leitura ativo.","🔒");
-        });
-        document.getElementById("monthHistorySelect").addEventListener("change",(e)=>{ if(e.target.value) loadDashboardData(e.target.value); });
-        document.getElementById("btnRetryConnection").addEventListener("click",()=>loadDashboardData(state.activeCompetencia));
-        document.getElementById("statusFilterSelect").addEventListener("change",(e)=>{ state.statusFilter=e.target.value; renderParticipants(); });
-        document.getElementById("searchInput").addEventListener("input",(e)=>{ state.search=e.target.value; renderParticipants(); });
-
-        document.getElementById("btnOpenNewMonth").addEventListener("click",()=>{
-          if(!state.isAdmin) return;
-          document.getElementById("currentMonthModalLabel").textContent=formatCompetenciaPT(state.activeCompetencia);
-          document.getElementById("newMonthInput").value=getNextYearMonth(state.activeCompetencia);
-          openModal("newMonthModal");
-        });
-        document.getElementById("cancelNewMonthBtn").addEventListener("click",()=>closeModal("newMonthModal"));
-        document.getElementById("newMonthForm").addEventListener("submit",async(e)=>{
-          e.preventDefault(); if(!state.isAdmin||!requireOnline()) return;
-          const newComp=document.getElementById("newMonthInput").value;
-          const quota=parseFloat(document.getElementById("newMonthQuotaInput").value)||DEFAULT_QUOTA;
-          const keepVacation=document.getElementById("keepVacationCheck").checked;
-          if(!newComp) return;
-          closeModal("newMonthModal");
-          await ensureMonthExistsForAdmin(newComp,quota,keepVacation);
-          showToast("Competência "+formatCompetenciaPT(newComp)+" pronta!","🗓️");
-        });
-
-        document.getElementById("btnOpenAddParticipant").addEventListener("click",()=>{
-          if(!state.isAdmin) return;
-          document.getElementById("addPartMonthLabel").textContent=formatCompetenciaPT(state.activeCompetencia);
-          document.getElementById("partNameInput").value="";
-          document.getElementById("partQuotaInput").value=DEFAULT_QUOTA;
-          document.getElementById("partStatusSelect").value="PENDENTE";
-          openModal("addParticipantModal");
-          setTimeout(()=>document.getElementById("partNameInput").focus(),60);
-        });
-        document.getElementById("cancelAddPartBtn").addEventListener("click",()=>closeModal("addParticipantModal"));
-        document.getElementById("addParticipantForm").addEventListener("submit",async(e)=>{
-          e.preventDefault(); if(!state.isAdmin) return;
-          const nome=document.getElementById("partNameInput").value.trim();
-          const cota=Math.max(0,parseFloat(document.getElementById("partQuotaInput").value)||0);
-          if(!nome) return;
-          closeModal("addParticipantModal");
-          await addParticipant(nome,cota,document.getElementById("partStatusSelect").value);
-        });
-
-        document.getElementById("btnOpenEditConfig").addEventListener("click",()=>{
-          if(!state.isAdmin) return;
-          document.getElementById("configPixInput").value=currentPix();
-          document.getElementById("configBatchQuotaInput").value="";
-          openModal("editConfigModal");
-        });
-        document.getElementById("cancelConfigBtn").addEventListener("click",()=>closeModal("editConfigModal"));
-        document.getElementById("editConfigForm").addEventListener("submit",async(e)=>{
-          e.preventDefault();
-          await saveMonthConfig(document.getElementById("configPixInput").value,document.getElementById("configBatchQuotaInput").value);
-        });
-
-        document.getElementById("participantes").addEventListener("click",async(e)=>{
-          const btn=e.target.closest("[data-action]");
-          if(!btn||btn.disabled) return;
-          const action=btn.dataset.action, id=btn.dataset.id;
-          if(action==="toggle-pay") await togglePaymentStatus(id);
-          else if(action==="toggle-vacation") await toggleVacationStatus(id);
-          else if(action==="remove"&&state.isAdmin){
-            const person=state.participants.find(p=>String(p.id)===String(id)); if(!person) return;
-            pendingRemoveId=id;
-            document.getElementById("removeTargetName").textContent=person.nome;
-            openModal("removeConfirmModal");
+async function iniciar(){
+  const cfg=configSupabase();
+  if(!cfg){mode='config';return render();}
+  sb=window.supabase.createClient(cfg.url,cfg.key);
+  sb.auth.onAuthStateChange((evento,sessao)=>{
+    if(evento==='PASSWORD_RECOVERY'){mode='novaSenha';render();}
+  });
+  const {data}=await sb.auth.getSession();
+  if(data.session){user=data.session.user;assinarRealtime();await depoisDoLogin();}
+  else{mode='login';render();}
+}
+if('serviceWorker' in navigator){
+  window.addEventListener('load',async()=>{
+    try{
+      const reg=await navigator.serviceWorker.register('sw.js');
+      reg.addEventListener('updatefound',()=>{
+        const novo=reg.installing;
+        if(novo)novo.addEventListener('statechange',()=>{
+          if(novo.state==='installed'&&navigator.serviceWorker.controller){
+            toast('Nova versão disponível! Feche e abra o app para atualizar.');
           }
         });
-        document.getElementById("cancelRemoveBtn").addEventListener("click",()=>{ pendingRemoveId=null; closeModal("removeConfirmModal"); });
-        document.getElementById("confirmRemoveBtn").addEventListener("click",removeParticipantConfirmed);
-
-        // Fechar modal com clique no fundo, botão data-close-modal e Esc
-        document.querySelectorAll("[data-modal]").forEach(modal=>{
-          modal.addEventListener("click",(e)=>{ if(e.target===modal) closeModal(modal.id); });
-        });
-        document.querySelectorAll("[data-close-modal]").forEach(btn=>{
-          btn.addEventListener("click",()=>closeModal(btn.dataset.closeModal));
-        });
-        document.addEventListener("keydown",(e)=>{
-          if(e.key!=="Escape") return;
-          document.querySelectorAll("[data-modal]").forEach(m=>{ if(!m.classList.contains("hidden")) closeModal(m.id); });
-        });
-
-        // Barra inferior do celular
-        document.querySelectorAll("[data-nav]").forEach(btn=>{
-          btn.addEventListener("click",()=>{
-            const target=btn.dataset.nav;
-            document.querySelectorAll("[data-nav]").forEach(b=>b.classList.remove("text-amber-400"));
-            btn.classList.add("text-amber-400");
-            if(target==="inicio") window.scrollTo({top:0,behavior:"smooth"});
-            else if(target==="participantes") document.getElementById("participantes").scrollIntoView({behavior:"smooth"});
-            else if(target==="historico"){
-              window.scrollTo({top:0,behavior:"smooth"});
-              setTimeout(()=>document.getElementById("monthHistorySelect").focus(),350);
-            }
-            else if(target==="admin"){
-              if(state.isAdmin){ document.getElementById("participantes").scrollIntoView({behavior:"smooth"}); showToast("Admin ativo: use os botões em cada participante.","🔓"); }
-              else openLogin();
-            }
-          });
-        });
-
-        window.addEventListener("offline",()=>{
-          state.connectionMode="OFFLINE";
-          state.alertMessage="Você está offline. Mostrando o último estado salvo neste aparelho — pagamentos exigem internet.";
-          renderAll();
-        });
-        window.addEventListener("online",()=>{
-          showToast("Conexão restabelecida. Sincronizando…","🌐");
-          loadDashboardData(state.activeCompetencia);
-        });
-      }
-
-      // ===== PWA: instalar + atualização =====
-      let deferredInstallPrompt=null;
-      function isStandalone(){
-        return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone===true;
-      }
-      function isIOS(){
-        return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
-          (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-      }
-      function refreshInstallButton(){
-        const btn=document.getElementById("btnInstallApp");
-        const canInstall=!isStandalone()&&(deferredInstallPrompt||isIOS());
-        btn.classList.toggle("hidden",!canInstall);
-        btn.classList.toggle("inline-flex",canInstall);
-      }
-      function setupInstall(){
-        window.addEventListener("beforeinstallprompt",(e)=>{
-          e.preventDefault(); deferredInstallPrompt=e; refreshInstallButton();
-        });
-        window.addEventListener("appinstalled",()=>{
-          deferredInstallPrompt=null; refreshInstallButton();
-          showToast("App instalado! Procure o ícone da xícara na tela inicial.","📲");
-        });
-        document.getElementById("btnInstallApp").addEventListener("click",async()=>{
-          if(deferredInstallPrompt){
-            deferredInstallPrompt.prompt();
-            try{ await deferredInstallPrompt.userChoice; }catch(e){}
-            deferredInstallPrompt=null; refreshInstallButton();
-          }else if(isIOS()) openModal("iosInstallModal");
-        });
-        refreshInstallButton();
-      }
-      function setupServiceWorker(){
-        if(!("serviceWorker" in navigator)) return;
-        let waitingWorker=null, reloading=false;
-        const banner=document.getElementById("updateBanner");
-        function showUpdate(worker){
-          if(!worker||!navigator.serviceWorker.controller) return;
-          waitingWorker=worker;
-          banner.classList.remove("hidden"); banner.classList.add("flex");
-        }
-        document.getElementById("btnDismissUpdate").addEventListener("click",()=>{
-          banner.classList.add("hidden"); banner.classList.remove("flex");
-        });
-        document.getElementById("btnUpdateNow").addEventListener("click",()=>{
-          if(waitingWorker) waitingWorker.postMessage({type:"SKIP_WAITING"});
-        });
-        navigator.serviceWorker.addEventListener("controllerchange",()=>{
-          if(reloading) return; reloading=true; window.location.reload();
-        });
-        window.addEventListener("load",async()=>{
-          try{
-            const registration=await navigator.serviceWorker.register("sw.js");
-            if(registration.waiting) showUpdate(registration.waiting);
-            registration.addEventListener("updatefound",()=>{
-              const installing=registration.installing; if(!installing) return;
-              installing.addEventListener("statechange",()=>{
-                if(installing.state==="installed") showUpdate(installing);
-              });
-            });
-          }catch(err){ console.warn("Service worker não registrado:",err); }
-        });
-      }
-
-      // ===== Inicialização =====
-      document.addEventListener("DOMContentLoaded",async()=>{
-        try{
-          bindUIEvents(); setupInstall(); setupServiceWorker();
-          const hadSnapshot=restoreSnapshot();
-          if(hadSnapshot&&!navigator.onLine){
-            state.connectionMode="OFFLINE";
-            state.alertMessage="Você está offline. Mostrando o último estado salvo neste aparelho — pagamentos exigem internet.";
-          }
-          renderAll();
-          initSupabaseClient();
-          await checkCurrentSession();
-          await loadDashboardData(state.activeCompetencia);
-          subscribeRealtime();
-          if(supabaseClient){
-            supabaseClient.auth.onAuthStateChange(async(_event,session)=>{
-              const user=session?session.user:null;
-              const wasAdmin=state.isAdmin;
-              state.isAdmin=Boolean(user); state.adminEmail=user?(user.email||""):"";
-              if(!wasAdmin&&state.isAdmin&&navigator.onLine){
-                await ensureMonthExistsForAdmin(state.activeCompetencia||getCurrentYearMonth(),DEFAULT_QUOTA,false);
-              }else renderAll();
-            });
-          }
-        }catch(fatalErr){
-          console.error("Erro capturado na inicialização:",fatalErr);
-          state.connectionMode="OFFLINE";
-          if(!state.participants.length) state.alertMessage="Erro ao inicializar serviços externos, exibindo painel local.";
-          renderAll();
-        }
       });
-    })();
-  </script>
+    }catch(e){}
+  });
+}
+iniciar();
+</script>
 </body>
 </html>
