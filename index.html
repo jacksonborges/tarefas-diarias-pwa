@@ -83,7 +83,7 @@ input,select{width:100%;margin-top:6px;padding:13px;border-radius:12px;border:1p
 // ============================================================
 const SUPABASE_URL = 'https://djernwqzdqvcchnabvil.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_A7E1RxP2h0DJD72rXE5tSw_ZOM18hX6';
-const APP_VERSION = 'v1';
+const APP_VERSION = 'v1.1';
 
 const ICONES = [
 ['📚','Estudar','Estudos'],['📖','Ler livro','Estudos'],['✏️','Lição de casa','Estudos'],['📝','Trabalho escolar','Estudos'],['🎒','Arrumar mochila','Estudos'],['💻','Estudo online','Estudos'],
@@ -300,7 +300,51 @@ async function depoisDoLogin(){
     mode='login';render();
   }
 }
+function criancaFixa(){
+  const id=localStorage.getItem('tarefas_crianca_fixa_id');
+  if(!id)return null;
+  const c=criancaPorId(id);
+  if(!c){localStorage.removeItem('tarefas_crianca_fixa_id');return null;}
+  return c;
+}
+function ativarModoFixo(){
+  const id=document.getElementById('fixo-crianca')?.value||parentChildId;
+  if(!id)return toast('Cadastre uma criança primeiro.');
+  localStorage.setItem('tarefas_crianca_fixa_id',id);
+  render();toast('Modo criança fixo ativado neste aparelho! 📱');
+}
+function desativarModoFixo(){
+  localStorage.removeItem('tarefas_crianca_fixa_id');
+  render();toast('Modo criança fixo desativado neste aparelho.');
+}
+async function confirmarPinDireto(){
+  const c=criancaFixa();if(!c)return render();
+  const pin=document.getElementById('pin-direto').value.trim();
+  if(!(await pinConfere(pin,c.pin_hash,c.pin_salt))){
+    document.getElementById('pin-direto-erro').innerHTML='<div class="error">PIN incorreto. Tenta de novo!</div>';
+    document.getElementById('pin-direto').value='';
+    return;
+  }
+  selectedChildId=c.id;mode='crianca';render();
+}
 function renderLock(){
+  const fixa=criancaFixa();
+  if(fixa){
+    const aguardando=conclusoes.filter(c=>c.status==='aguardando'&&c.data===hojeISO()).length;
+    $app.innerHTML=cabecalho(dataLonga(hojeISO()))+`
+    <div class="card" style="text-align:center;padding:30px 22px">
+      <div style="font-size:58px">${esc(fixa.avatar)}</div>
+      <h2 style="font-size:24px">Oi, ${esc(fixa.nome)}!</h2>
+      <p class="muted">Digite seu PIN para ver suas tarefas.</p>
+      <div id="pin-direto-erro"></div>
+      <input id="pin-direto" class="pin-input" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••">
+      <button class="btn block" onclick="confirmarPinDireto()">Entrar nas minhas tarefas</button>
+      <button class="linkbtn" onclick="pedirPinPais()">👨‍👩‍👧 Pais${aguardando?' ('+aguardando+' para confirmar)':''}</button>
+      ${installPrompt?'<button class="btn secondary block" onclick="instalarApp()">📲 Instalar o aplicativo</button>':''}
+    </div>`;
+    setTimeout(()=>document.getElementById('pin-direto')?.focus(),60);
+    return;
+  }
   const aguardando=conclusoes.filter(c=>c.status==='aguardando'&&c.data===hojeISO()).length;
   $app.innerHTML=cabecalho(dataLonga(hojeISO()))+`
   <div class="card"><h2>Quem vai usar agora?</h2>
@@ -562,6 +606,15 @@ function renderPais(){
   h+=`<div class="card" id="ajustes"><h2>⚙️ Ajustes</h2>
   <p class="muted">Conta: ${esc(user?.email||'')} · versão ${APP_VERSION}<br>
   A virada do mês é automática: os pontos passam a contar no mês novo e o anterior fica no histórico, sem reset manual.</p>
+  <h3 style="margin-top:18px">📱 Modo criança fixo neste aparelho</h3>
+  <p class="muted">${criancaFixa()
+    ? 'Ativado para <b>'+esc(criancaFixa().nome)+'</b>: este aparelho abre direto na tela de PIN dela, sem escolher perfil. O painel dos pais continua protegido pelo PIN dos pais.'
+    : 'Ative no aparelho dela: o app passa a abrir direto na tela de PIN dela, sem escolher perfil e sem pedir seu e-mail e senha. No seu celular, deixe desativado.'}</p>
+  ${criancas.length?`<label>Criança deste aparelho<select id="fixo-crianca">
+    ${criancas.map(c=>`<option value="${c.id}" ${criancaFixa()&&criancaFixa().id===c.id?'selected':''}>${esc(c.avatar)} ${esc(c.nome)}</option>`).join('')}
+    </select></label>
+  <button class="btn block" onclick="ativarModoFixo()">${criancaFixa()?'Atualizar criança fixa':'Ativar modo criança fixo'}</button>
+  ${criancaFixa()?'<button class="btn secondary block" onclick="desativarModoFixo()">Desativar neste aparelho</button>':''}`:''}
   <button class="btn secondary block" onclick="trocarPinPais()">🔐 Trocar o PIN dos pais</button>
   ${installPrompt?'<button class="btn block" onclick="instalarApp()">📲 Instalar o aplicativo</button>':''}
   <button class="btn danger block" onclick="sair()">Sair da conta</button></div>`;
@@ -754,7 +807,8 @@ async function instalarApp(){
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;if(mode==='lock'||mode==='pais')render();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user)recarregarSuave();});
 document.addEventListener('keydown',e=>{
-  if(e.key==='Enter'&&document.getElementById('pin-valor')&&document.activeElement.id==='pin-valor')confirmarPin();
+  if(e.key==='Enter'&&document.activeElement.id==='pin-valor')confirmarPin();
+  if(e.key==='Enter'&&document.activeElement.id==='pin-direto')confirmarPinDireto();
 });
 
 async function iniciar(){
