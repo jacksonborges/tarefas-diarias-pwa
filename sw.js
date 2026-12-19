@@ -1,7 +1,7 @@
-// Tarefas Diárias — service worker v1.3 (timer de leitura)
+// Tarefas Diárias — service worker v1.4 (calendario de carimbos e resumo)
 // Guarda a "casca" do app para abrir rápido e instalar como PWA.
 // Os dados (tarefas e pontos) vêm do Supabase e precisam de internet nesta v1.
-const CACHE_VERSION = 'tarefas-diarias-v4';
+const CACHE_VERSION = 'tarefas-diarias-v5';
 const ARQUIVOS = [
   './',
   './index.html',
