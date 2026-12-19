@@ -68,6 +68,12 @@ input,select{width:100%;margin-top:6px;padding:13px;border-radius:13px;border:1p
 .modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:18px;z-index:50}
 .modal{background:#fff;border-radius:26px;padding:24px;width:100%;max-width:380px;text-align:center;box-shadow:0 24px 60px rgba(11,42,91,.35)}
 .pin-input{text-align:center;font-size:28px;letter-spacing:10px}
+.timer-ring{position:relative;width:220px;height:220px;margin:16px auto 8px}
+.timer-ring svg{transform:rotate(-90deg)}
+.timer-txt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.timer-txt b{font-size:46px;letter-spacing:-.03em;color:var(--primary-dark);font-variant-numeric:tabular-nums}
+.timer-txt small{color:var(--muted);font-weight:700;font-size:11px;letter-spacing:.05em}
+.timer-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
 .pin-avatar{width:92px;height:92px;margin:0 auto 12px;border-radius:30px;background:linear-gradient(145deg,var(--primary),var(--cyan));display:flex;align-items:center;justify-content:center;font-size:44px;box-shadow:0 16px 34px rgba(37,99,235,.35)}
 .pin-dots{display:flex;justify-content:center;gap:12px;margin:18px 0}
 .pin-dot{width:15px;height:15px;border-radius:50%;border:2px solid #b9d2f2;background:#fff}
@@ -92,7 +98,7 @@ input,select{width:100%;margin-top:6px;padding:13px;border-radius:13px;border:1p
 // ============================================================
 const SUPABASE_URL = 'https://djernwqzdqvcchnabvil.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_A7E1RxP2h0DJD72rXE5tSw_ZOM18hX6';
-const APP_VERSION = 'v1.2';
+const APP_VERSION = 'v1.3';
 
 const ICONES = [
 ['📚','Estudar','Estudos'],['📖','Ler livro','Estudos'],['✏️','Lição de casa','Estudos'],['📝','Trabalho escolar','Estudos'],['🎒','Arrumar mochila','Estudos'],['💻','Estudo online','Estudos'],
@@ -108,8 +114,8 @@ const TAREFAS_EXEMPLO = [
 {titulo:'Arrumar a cama',icone:'🛏️',pontos:10,periodo:'manha',dias_semana:[0,1,2,3,4,5,6],precisa_confirmacao:true},
 {titulo:'Escovar os dentes',icone:'🦷',pontos:10,periodo:'manha',dias_semana:[0,1,2,3,4,5,6],precisa_confirmacao:false},
 {titulo:'Atividade da escola',icone:'✏️',pontos:20,periodo:'tarde',dias_semana:[1,2,3,4,5],precisa_confirmacao:true},
-{titulo:'Estudar 20 minutos',icone:'📚',pontos:15,periodo:'tarde',dias_semana:[1,2,3,4,5],precisa_confirmacao:true},
-{titulo:'Ler um livro',icone:'📖',pontos:15,periodo:'noite',dias_semana:[0,1,2,3,4,5,6],precisa_confirmacao:true},
+{titulo:'Estudar 20 minutos',icone:'📚',pontos:15,periodo:'tarde',dias_semana:[1,2,3,4,5],precisa_confirmacao:true,timer_minutos:20},
+{titulo:'Ler um livro',icone:'📖',pontos:15,periodo:'noite',dias_semana:[0,1,2,3,4,5,6],precisa_confirmacao:true,timer_minutos:15},
 {titulo:'Arrumar a mochila',icone:'🎒',pontos:10,periodo:'noite',dias_semana:[0,1,2,3,4],precisa_confirmacao:true},
 {titulo:'Escovar os dentes antes de dormir',icone:'🦷',pontos:10,periodo:'noite',dias_semana:[0,1,2,3,4,5,6],precisa_confirmacao:false}
 ];
@@ -119,6 +125,7 @@ let criancas=[], tarefas=[], conclusoes=[], metas=[];
 let mode='loading', selectedChildId=null, parentChildId=null;
 let authError='', authInfo='', busy=false, installPrompt=null;
 let pinTarget=null, taskForm=null, childForm=null, pinDiretoValor='';
+let timerTaskId=null, timerInterval=null;
 
 const $app=document.getElementById('app'), $overlay=document.getElementById('overlay');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -220,6 +227,7 @@ function render(){
   if(mode==='novaSenha')return renderNovaSenha();
   if(mode==='lock')return renderLock();
   if(mode==='crianca')return renderCrianca();
+  if(mode==='timer')return renderTimer();
   if(mode==='pais')return renderPais();
   $app.innerHTML=cabecalho('carregando…')+'<div class="card empty">Carregando…</div>';
 }
@@ -463,11 +471,15 @@ function renderCrianca(){
     h+=`<div class="period">${nome}<span>${feitas}/${lista.length} marcadas</span></div>`;
     for(const {t,conc} of lista){
       const st=conc?conc.status:'pendente';
+      const temTimer=(t.timer_minutos||0)>0;
+      const timerSalvo=temTimer&&st==='pendente'?lerTimer(t.id):null;
       const badge=st==='confirmada'?'<span class="badge b-ok">✓ Confirmada</span>'
         :st==='aguardando'?'<span class="badge b-wait">⏳ Aguardando o pai</span>'
+        :temTimer?'<span class="badge b-ok">▶ '+t.timer_minutos+' min</span>'
         :'<span class="badge b-pend">Fazer</span>';
       const sub=st==='confirmada'?'confirmado pelo pai · +'+conc.pontos+' pts'
         :st==='aguardando'?'toque para desmarcar · '+conc.pontos+' pts esperando'
+        :temTimer?(timerSalvo&&timerSalvo.acumulado>0?'continuar · faltam '+fmtTempo(Math.max(0,t.timer_minutos*60-timerDecorrido(timerSalvo))):'toque para começar · '+t.pontos+' pontos')
         :t.pontos+' pontos'+(t.precisa_confirmacao?' · o pai confere depois':' · conta na hora');
       h+=`<button class="task ${st==='confirmada'?'ok':st==='aguardando'?'wait':''}" onclick="tocarTarefa('${t.id}')">
         <span class="ico">${esc(t.icone)}</span>
@@ -491,25 +503,93 @@ async function tocarTarefa(tarefaId){
       if(error)throw error;
       conclusoes=conclusoes.filter(x=>x.id!==conc.id);
       toast('Desmarcada.');
+    }else if((t.timer_minutos||0)>0){
+      timerTaskId=t.id;mode='timer';render();return;
     }else{
-      const status=t.precisa_confirmacao?'aguardando':'confirmada';
-      const {data,error}=await sb.from('tarefas_conclusoes').insert({
-        pai_id:user.id,tarefa_id:t.id,crianca_id:t.crianca_id,data:hoje,status,
-        pontos:t.pontos,decidida_em:status==='confirmada'?new Date().toISOString():null
-      }).select().single();
-      if(error){
-        if(error.code==='23505'){await carregarDados();toast('Essa tarefa já estava marcada.');}
-        else throw error;
-      }else{
-        conclusoes.unshift(data);
-        toast(status==='confirmada'?'Muito bem! +'+t.pontos+' pontos 🎉':'Marcada! Agora o pai confere. ⏳');
-      }
+      await marcarTarefa(t);
     }
     render();
   }catch(e){toast('Não consegui salvar. Confira a internet e tente de novo.');}
   finally{busy=false;}
 }
 
+async function marcarTarefa(t){
+  const hoje=hojeISO();
+  const status=t.precisa_confirmacao?'aguardando':'confirmada';
+  const {data,error}=await sb.from('tarefas_conclusoes').insert({
+    pai_id:user.id,tarefa_id:t.id,crianca_id:t.crianca_id,data:hoje,status,
+    pontos:t.pontos,decidida_em:status==='confirmada'?new Date().toISOString():null
+  }).select().single();
+  if(error){
+    if(error.code==='23505'){await carregarDados();toast('Essa tarefa já estava marcada.');}
+    else throw error;
+  }else{
+    conclusoes.unshift(data);
+    toast(status==='confirmada'?'Muito bem! +'+t.pontos+' pontos 🎉':'Marcada! Agora o pai confere. ⏳');
+  }
+}
+function chaveTimer(tarefaId){return 'tarefas_timer_'+tarefaId+'_'+hojeISO();}
+function lerTimer(tarefaId){
+  try{return JSON.parse(localStorage.getItem(chaveTimer(tarefaId)))||{acumulado:0,iniciadoEm:null};}
+  catch(e){return {acumulado:0,iniciadoEm:null};}
+}
+function salvarTimer(tarefaId,estado){localStorage.setItem(chaveTimer(tarefaId),JSON.stringify(estado));}
+function timerDecorrido(estado){
+  return estado.acumulado+(estado.iniciadoEm?Math.max(0,(Date.now()-estado.iniciadoEm)/1000):0);
+}
+function fmtTempo(seg){
+  seg=Math.ceil(seg);
+  return String(Math.floor(seg/60)).padStart(2,'0')+':'+String(seg%60).padStart(2,'0');
+}
+function pararTickTimer(){if(timerInterval){clearInterval(timerInterval);timerInterval=null;}}
+function renderTimer(){
+  const t=tarefaPorId(timerTaskId);
+  if(!t||conclusaoViva(t.id,hojeISO())){pararTickTimer();mode='crianca';return render();}
+  const total=t.timer_minutos*60;
+  const estado=lerTimer(t.id);
+  const decorrido=Math.min(total,timerDecorrido(estado));
+  const restante=total-decorrido;
+  if(restante<=0)return concluirTimer(t);
+  const circ=2*Math.PI*96,dash=decorrido/total*circ;
+  const rodando=!!estado.iniciadoEm;
+  $app.innerHTML=cabecalho(dataLonga(hojeISO()),`<button class="iconbtn" onclick="voltarDoTimer()">✕ Voltar</button>`)+`
+  <div class="card" style="text-align:center">
+    <div style="font-size:46px">${esc(t.icone)}</div>
+    <h2 style="font-size:23px">${esc(t.titulo)}</h2>
+    <p class="muted">Meta: ${t.timer_minutos} minutos · ${t.pontos} pontos${t.precisa_confirmacao?'<br>Ao completar, fica aguardando o pai conferir.':''}</p>
+    <div class="timer-ring"><svg width="220" height="220">
+      <defs><linearGradient id="anelTimer" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2563eb"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs>
+      <circle cx="110" cy="110" r="96" stroke="#e6eef9" stroke-width="16" fill="none"/>
+      <circle cx="110" cy="110" r="96" stroke="url(#anelTimer)" stroke-width="16" fill="none" stroke-linecap="round" stroke-dasharray="${dash} ${circ}"/>
+    </svg><div class="timer-txt"><b>${fmtTempo(restante)}</b><small>${rodando?'CONTANDO…':decorrido>0?'PAUSADO':'PRONTA PARA COMEÇAR'}</small></div></div>
+    <p class="muted">${rodando?'Pode fechar o app e continuar: o tempo segue contando pelo relógio.':'Pausar não perde o tempo já feito.'}</p>
+    <div class="timer-btns">
+      <button class="btn" onclick="alternarTimer()">${rodando?'⏸ Pausar':decorrido>0?'▶ Continuar':'▶ Começar'}</button>
+      <button class="btn secondary" onclick="recomecarTimer()">Recomeçar</button>
+    </div>
+  </div>`;
+  pararTickTimer();
+  if(rodando)timerInterval=setInterval(()=>{if(mode==='timer')renderTimer();else pararTickTimer();},500);
+}
+function alternarTimer(){
+  const t=tarefaPorId(timerTaskId);if(!t)return;
+  const estado=lerTimer(t.id);
+  if(estado.iniciadoEm){estado.acumulado=timerDecorrido(estado);estado.iniciadoEm=null;}
+  else estado.iniciadoEm=Date.now();
+  salvarTimer(t.id,estado);render();
+}
+function recomecarTimer(){
+  salvarTimer(timerTaskId,{acumulado:0,iniciadoEm:null});render();
+}
+function voltarDoTimer(){pararTickTimer();mode='crianca';render();}
+async function concluirTimer(t){
+  pararTickTimer();
+  localStorage.removeItem(chaveTimer(t.id));
+  mode='crianca';
+  if(navigator.vibrate)navigator.vibrate([200,100,200]);
+  try{await marcarTarefa(t);}catch(e){toast('Tempo completo! Não consegui marcar: confira a internet e toque na tarefa.');}
+  render();
+}
 function linhaConclusao(conc,acoes){
   const t=tarefaPorId(conc.tarefa_id),c=criancaPorId(conc.crianca_id);
   if(!t||!c)return '';
@@ -570,7 +650,7 @@ function renderPais(){
       const dias=(t.dias_semana||[]).slice().sort().map(d=>DIAS[d]).join(', ');
       const periodo=PERIODOS.find(p=>p[0]===t.periodo)?.[1]||t.periodo;
       h+=`<div class="row"><span class="ico">${esc(t.icone)}</span>
-        <span class="tt"><b>${esc(t.titulo)}</b><small>${t.pontos} pts · ${periodo} · ${dias} · ${t.precisa_confirmacao?'pai confirma':'conta na hora'}</small></span>
+        <span class="tt"><b>${esc(t.titulo)}</b><small>${t.pontos} pts · ${periodo} · ${dias}${(t.timer_minutos||0)>0?' · ⏱️ '+t.timer_minutos+' min':''} · ${t.precisa_confirmacao?'pai confirma':'conta na hora'}</small></span>
         <button class="btn small secondary" onclick="editarTarefa('${t.id}')">Editar</button></div>`;
     }
     if(arquivadas.length){
@@ -671,6 +751,11 @@ function formTarefaHtml(){
   <label>Ícone da tarefa</label>
   <div class="chips">${cats.map(c=>`<button type="button" class="chip ${f.cat===c?'on':''}" onclick="taskForm.cat='${c}';lerTaskForm();render()">${c}</button>`).join('')}</div>
   <div class="grid-icons">${lista.map(i=>`<button type="button" class="pick ${f.icone===i[0]?'on':''}" onclick="taskForm.icone='${i[0]}';lerTaskForm();render()"><span>${i[0]}</span><small>${i[1]}</small></button>`).join('')}</div>
+  <div class="switchrow"><input id="tf-timer" type="checkbox" ${f.timer>0?'checked':''} onchange="lerTaskForm();taskForm.timer=this.checked?(taskForm.timer||15):0;render()">
+    <span><b>Tem timer (leitura/estudo)</b><br><small class="muted">Ligado: ela aperta o play e a tarefa só marca quando o tempo completar. Desligado: marca com um toque.</small></span></div>
+  ${f.timer>0?`<label>Minutos do timer</label>
+  <div class="chips">${[5,10,15,20,30].map(m=>`<button type="button" class="chip ${f.timer===m?'on':''}" onclick="lerTaskForm();taskForm.timer=${m};render()">${m} min</button>`).join('')}</div>
+  <label>Ou outro tempo (minutos)<input id="tf-timer-min" type="number" min="1" max="180" value="${esc(f.timer)}"></label>`:''}
   <div class="switchrow"><input id="tf-confirma" type="checkbox" ${f.precisa?'checked':''}>
     <span><b>Precisa de confirmação do pai</b><br><small class="muted">Ligado: os pontos só entram depois que você conferir. Desligado: conta na hora que ela marcar.</small></span></div>
   <button class="btn block" onclick="salvarTarefa()">💾 Salvar tarefa</button>
@@ -741,13 +826,13 @@ async function arquivarCrianca(){
   render();toast('Criança arquivada.');
 }
 function novaTarefa(){
-  taskForm={id:null,titulo:'',pontos:10,periodo:'manha',dias:[0,1,2,3,4,5,6],icone:'⭐',cat:'Todos',precisa:true};
+  taskForm={id:null,titulo:'',pontos:10,periodo:'manha',dias:[0,1,2,3,4,5,6],icone:'⭐',cat:'Todos',precisa:true,timer:0};
   render();
 }
 function editarTarefa(id){
   const t=tarefaPorId(id);
   taskForm={id,titulo:t.titulo,pontos:t.pontos,periodo:t.periodo,dias:[...(t.dias_semana||[])],
-    icone:t.icone,cat:'Todos',precisa:t.precisa_confirmacao};
+    icone:t.icone,cat:'Todos',precisa:t.precisa_confirmacao,timer:t.timer_minutos||0};
   render();document.getElementById('tarefas')?.scrollIntoView({behavior:'smooth'});
 }
 function lerTaskForm(){
@@ -755,6 +840,8 @@ function lerTaskForm(){
   if(titulo)taskForm.titulo=titulo.value;
   if(pontos)taskForm.pontos=pontos.value;
   if(conf)taskForm.precisa=conf.checked;
+  const timerMin=document.getElementById('tf-timer-min');
+  if(timerMin)taskForm.timer=parseInt(timerMin.value,10)||0;
 }
 function alternarDia(i){
   lerTaskForm();
@@ -766,8 +853,9 @@ async function salvarTarefa(){
   const titulo=taskForm.titulo.trim(),pontos=parseInt(taskForm.pontos,10);
   if(!titulo||!(pontos>0)){toast('Preencha o nome e pontos maiores que zero.');return;}
   if(!taskForm.dias.length){toast('Escolha pelo menos um dia da semana.');return;}
+  const timer=Math.min(180,Math.max(0,parseInt(taskForm.timer,10)||0));
   const dados={titulo,pontos,periodo:taskForm.periodo,dias_semana:taskForm.dias,
-    icone:taskForm.icone,precisa_confirmacao:taskForm.precisa,ativa:true};
+    icone:taskForm.icone,precisa_confirmacao:taskForm.precisa,timer_minutos:timer,ativa:true};
   try{
     if(taskForm.id){
       const {error}=await sb.from('tarefas_modelo').update(dados).eq('id',taskForm.id);
