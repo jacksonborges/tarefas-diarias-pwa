@@ -107,7 +107,7 @@ input,select{width:100%;margin-top:6px;padding:13px;border-radius:13px;border:1p
 // ============================================================
 const SUPABASE_URL = 'https://djernwqzdqvcchnabvil.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_A7E1RxP2h0DJD72rXE5tSw_ZOM18hX6';
-const APP_VERSION = 'v1.4';
+const APP_VERSION = 'v1.5';
 
 const ICONES = [
 ['📚','Estudar','Estudos'],['📖','Ler livro','Estudos'],['✏️','Lição de casa','Estudos'],['📝','Trabalho escolar','Estudos'],['🎒','Arrumar mochila','Estudos'],['💻','Estudo online','Estudos'],
@@ -118,6 +118,13 @@ const ICONES = [
 ];
 const AVATARES = ['⭐','🌟','🦋','🐶','🐱','🦁','🐰','🚀','⚽','🎨','📚','🌈'];
 const PERIODOS = [['manha','Manhã'],['tarde','Tarde'],['noite','Noite']];
+const ICONES_RECOMPENSA = ['🎁','🎬','🍦','📱','🎡','🍕','🎮','📚','🧸','🚲','⚽','🎨','🍿','🏖️','🎢','🍰'];
+const RECOMPENSAS_EXEMPLO = [
+{titulo:'Escolher o filme de sexta',icone:'🎬',custo:300},
+{titulo:'Sobremesa especial',icone:'🍦',custo:150},
+{titulo:'30 min a mais de tela',icone:'📱',custo:200},
+{titulo:'Passeio no parque',icone:'🎡',custo:800}
+];
 const DIAS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 const TAREFAS_EXEMPLO = [
 {titulo:'Arrumar a cama',icone:'🛏️',pontos:10,periodo:'manha',dias_semana:[0,1,2,3,4,5,6],precisa_confirmacao:true},
@@ -130,10 +137,10 @@ const TAREFAS_EXEMPLO = [
 ];
 
 let sb=null, user=null, config=null;
-let criancas=[], tarefas=[], conclusoes=[], metas=[];
+let criancas=[], tarefas=[], conclusoes=[], metas=[], recompensas=[], trocas=[];
 let mode='loading', selectedChildId=null, parentChildId=null;
 let authError='', authInfo='', busy=false, installPrompt=null;
-let pinTarget=null, taskForm=null, childForm=null, pinDiretoValor='';
+let pinTarget=null, taskForm=null, childForm=null, rewardForm=null, pinDiretoValor='';
 let timerTaskId=null, timerInterval=null;
 
 const $app=document.getElementById('app'), $overlay=document.getElementById('overlay');
@@ -162,17 +169,19 @@ function configSupabase(){
 }
 
 async function carregarDados(){
-  const desde=somarDias(hojeISO(),-400);
-  const [c,t,k,m,cfg]=await Promise.all([
+  const [c,t,k,m,cfg,r,tr]=await Promise.all([
     sb.from('tarefas_criancas').select('*').eq('ativa',true).order('criado_em'),
     sb.from('tarefas_modelo').select('*').order('periodo').order('ordem').order('criado_em'),
-    sb.from('tarefas_conclusoes').select('*').gte('data',desde).order('data',{ascending:false}),
+    sb.from('tarefas_conclusoes').select('*').order('data',{ascending:false}),
     sb.from('tarefas_metas_mensais').select('*').order('ano_mes',{ascending:false}),
-    sb.from('tarefas_config').select('*').maybeSingle()
+    sb.from('tarefas_config').select('*').maybeSingle(),
+    sb.from('tarefas_recompensas').select('*').order('custo'),
+    sb.from('tarefas_trocas').select('*').order('pedida_em',{ascending:false})
   ]);
-  const erro=[c,t,k,m,cfg].find(r=>r.error);
+  const erro=[c,t,k,m,cfg,r,tr].find(x=>x.error);
   if(erro)throw erro.error;
   criancas=c.data||[];tarefas=t.data||[];conclusoes=k.data||[];metas=m.data||[];config=cfg.data||null;
+  recompensas=r.data||[];trocas=tr.data||[];
   if(!config){
     const {data,error}=await sb.from('tarefas_config').insert({pai_id:user.id}).select().single();
     if(!error)config=data;
@@ -508,6 +517,48 @@ function resumoSemanalHtml(crianca){
   </div>
   <p class="muted" style="margin-top:12px">Meta do mês: <b>${pts} de ${meta} pts</b> · no ritmo atual, fecha perto de <b>${projecao} pts</b>.</p>`;
 }
+function saldoPontos(criancaId){
+  const ganhos=conclusoes.filter(c=>c.crianca_id===criancaId&&c.status==='confirmada')
+    .reduce((a,c)=>a+c.pontos,0);
+  const gastos=trocas.filter(t=>t.crianca_id===criancaId&&t.status==='aprovada')
+    .reduce((a,t)=>a+t.custo,0);
+  const pendentes=trocas.filter(t=>t.crianca_id===criancaId&&t.status==='aguardando')
+    .reduce((a,t)=>a+t.custo,0);
+  return {saldo:ganhos-gastos,pendentes,disponivel:ganhos-gastos-pendentes};
+}
+function lojinhaHtml(criancaId){
+  const lista=recompensas.filter(r=>r.crianca_id===criancaId&&r.ativa);
+  if(!lista.length)return '';
+  const {saldo,disponivel}=saldoPontos(criancaId);
+  let h=`<div class="card"><h3>🎁 Lojinha de recompensas</h3>
+  <div class="muted">Seu saldo para trocar: <b style="color:#1d4ed8;font-size:16px">${saldo} pts</b>${disponivel<saldo?' ('+disponivel+' livres, o resto está em pedido)':''}<br>
+  Trocar não diminui sua meta do mês. Você pede e o pai aprova!</div>`;
+  for(const r of lista){
+    const pedido=trocas.find(t=>t.crianca_id===criancaId&&t.recompensa_id===r.id&&t.status==='aguardando');
+    h+=`<div class="row"><span class="ico">${esc(r.icone)}</span>
+      <span class="tt"><b>${esc(r.titulo)}</b><small>${r.custo} pontos</small></span>
+      ${pedido?'<span class="badge b-wait">⏳ Aguardando o pai</span>'
+        :disponivel>=r.custo?`<button class="btn small" onclick="pedirTroca('${r.id}')">Trocar</button>`
+        :`<button class="btn small secondary" disabled>Faltam ${r.custo-disponivel}</button>`}</div>`;
+  }
+  return h+'</div>';
+}
+async function pedirTroca(recompensaId){
+  if(busy)return;
+  const r=recompensas.find(x=>x.id===recompensaId);if(!r)return;
+  if(saldoPontos(r.crianca_id).disponivel<r.custo)return toast('Ainda faltam pontos para essa recompensa.');
+  if(!confirm('Pedir "'+r.titulo+'" por '+r.custo+' pontos? O pai precisa aprovar.'))return;
+  busy=true;
+  try{
+    const {data,error}=await sb.from('tarefas_trocas').insert({
+      pai_id:user.id,crianca_id:r.crianca_id,recompensa_id:r.id,
+      titulo:r.titulo,icone:r.icone,custo:r.custo,status:'aguardando'
+    }).select().single();
+    if(error)throw error;
+    trocas.unshift(data);render();toast('Pedido enviado! Agora o pai aprova. 🎁');
+  }catch(e){toast('Não consegui pedir. Confira a internet.');}
+  finally{busy=false;}
+}
 function renderCrianca(){
   const c=criancaPorId(selectedChildId);
   if(!c){mode='lock';return render();}
@@ -567,6 +618,7 @@ function renderCrianca(){
         <span class="tt"><b>${esc(t.titulo)}</b><small>${sub}</small></span>${badge}</button>`;
     }
   }
+  h+=lojinhaHtml(c.id);
   h+=`<div class="card" style="text-align:center"><b>${doDia.length&&okHoje.length+waitHoje.length===doDia.length?'🌟 Você marcou tudo de hoje!':'💪 Complete suas tarefas de hoje!'}</b>
   <div class="muted">Cada tarefa vale de novo amanhã. Os pontos entram na meta quando o pai confirmar.</div></div>`;
   $app.innerHTML=h;
@@ -685,7 +737,7 @@ function renderPais(){
   let h=cabecalho('painel dos pais',`<button class="iconbtn" onclick="trocarUsuario()">Trocar</button>`);
   h+=`<div class="nav">
     <a href="#confirmar">⏳ Confirmar${aguardando.length?' ('+aguardando.length+')':''}</a>
-    <a href="#criancas">👧 Crianças</a><a href="#tarefas">📋 Tarefas</a>
+    <a href="#criancas">👧 Crianças</a><a href="#tarefas">📋 Tarefas</a><a href="#lojinha">🎁 Lojinha</a>
     <a href="#resumo">📊 Resumo</a><a href="#ajustes">⚙️ Ajustes</a></div>`;
 
   h+=`<div class="card" id="confirmar"><h2>⏳ Para confirmar (${aguardando.length})</h2>
@@ -744,6 +796,51 @@ function renderPais(){
     h+=taskForm?formTarefaHtml():`
       <button class="btn block" onclick="novaTarefa()">➕ Nova tarefa</button>
       ${!ativas.length?'<button class="btn secondary block" onclick="adicionarExemplos()">✨ Adicionar tarefas de exemplo</button>':''}`;
+  }else{
+    h+='<p class="muted">Cadastre uma criança primeiro.</p>';
+  }
+  h+='</div>';
+
+  // Lojinha: pedidos para aprovar e cadastro de recompensas
+  h+=`<div class="card" id="lojinha"><h2>🎁 Lojinha de recompensas</h2>`;
+  const pedidos=trocas.filter(t=>t.status==='aguardando');
+  h+=`<h3>Pedidos para aprovar (${pedidos.length})</h3>`;
+  h+=pedidos.length?pedidos.map(t=>{
+    const c=criancaPorId(t.crianca_id);
+    return `<div class="row"><span class="ico">${esc(t.icone)}</span>
+      <span class="tt"><b>${esc(t.titulo)}</b><small>${c?esc(c.nome):''} pediu · ${t.custo} pontos · saldo dela: ${saldoPontos(t.crianca_id).saldo} pts</small></span>
+      <button class="btn small" onclick="decidirTroca('${t.id}','aprovada')">Aprovar</button>
+      <button class="btn small danger" onclick="decidirTroca('${t.id}','recusada')">Recusar</button></div>`;
+  }).join(''):'<div class="empty">Nenhum pedido aguardando. 🎉</div>';
+  if(selecionada){
+    const {saldo,disponivel}=saldoPontos(selecionada.id);
+    h+=`<h3 style="margin-top:20px">Recompensas de ${esc(selecionada.nome)}</h3>
+    <p class="muted">Saldo para trocar: <b>${saldo} pts</b> (${disponivel} livres). Trocar não diminui a meta do mês nem a mesada; os pontos só saem do saldo quando você aprova.</p>`;
+    const lista=recompensas.filter(r=>r.crianca_id===selecionada.id);
+    const ativas=lista.filter(r=>r.ativa),arquivadas=lista.filter(r=>!r.ativa);
+    if(!ativas.length)h+='<div class="empty">Nenhuma recompensa cadastrada ainda.</div>';
+    for(const r of ativas){
+      h+=`<div class="row"><span class="ico">${esc(r.icone)}</span>
+        <span class="tt"><b>${esc(r.titulo)}</b><small>${r.custo} pontos</small></span>
+        <button class="btn small secondary" onclick="editarRecompensa('${r.id}')">Editar</button></div>`;
+    }
+    for(const r of arquivadas){
+      h+=`<div class="row"><span class="ico">${esc(r.icone)}</span>
+        <span class="tt"><b>${esc(r.titulo)}</b><small>pausada · ${r.custo} pontos</small></span>
+        <button class="btn small secondary" onclick="reativarRecompensa('${r.id}')">Reativar</button></div>`;
+    }
+    h+=rewardForm?formRecompensaHtml():`
+      <button class="btn block" onclick="novaRecompensa()">➕ Nova recompensa</button>
+      ${!ativas.length?'<button class="btn secondary block" onclick="adicionarRecompensasExemplo()">✨ Adicionar recompensas de exemplo</button>':''}`;
+    const historico=trocas.filter(t=>t.crianca_id===selecionada.id&&t.status!=='aguardando').slice(0,5);
+    if(historico.length){
+      h+='<h3 style="margin-top:20px">Últimas trocas</h3>';
+      for(const t of historico){
+        h+=`<div class="row"><span class="ico">${esc(t.icone)}</span>
+          <span class="tt"><b>${esc(t.titulo)}</b><small>${t.custo} pontos</small></span>
+          <span class="badge ${t.status==='aprovada'?'b-ok':'b-pend'}">${t.status==='aprovada'?'✓ Aprovada':'Recusada'}</span></div>`;
+      }
+    }
   }else{
     h+='<p class="muted">Cadastre uma criança primeiro.</p>';
   }
@@ -818,6 +915,85 @@ function formCriancaHtml(){
   <button class="btn secondary block" onclick="childForm=null;render()">Cancelar</button>
   ${f.id?'<button class="btn danger block" onclick="arquivarCrianca()">Arquivar criança</button>':''}
   </div>`;
+}
+function formRecompensaHtml(){
+  const f=rewardForm;
+  return `<div style="border-top:1px solid var(--border);margin-top:16px;padding-top:6px">
+  <h3>${f.id?'Editar recompensa':'Nova recompensa'}</h3>
+  <label>Nome da recompensa<input id="rf-titulo" value="${esc(f.titulo)}" placeholder="Ex.: Escolher o filme de sexta"></label>
+  <label>Custo em pontos<input id="rf-custo" type="number" min="1" value="${esc(f.custo)}"></label>
+  <label>Ícone</label>
+  <div class="chips">${ICONES_RECOMPENSA.map(i=>`<button type="button" class="chip ${f.icone===i?'on':''}" style="font-size:20px" onclick="rewardForm.icone='${i}';lerRewardForm();render()">${i}</button>`).join('')}</div>
+  <button class="btn block" onclick="salvarRecompensa()">💾 Salvar recompensa</button>
+  <button class="btn secondary block" onclick="rewardForm=null;render()">Cancelar</button>
+  ${f.id?'<button class="btn danger block" onclick="arquivarRecompensa()">Pausar recompensa</button>':''}
+  </div>`;
+}
+function lerRewardForm(){
+  const titulo=document.getElementById('rf-titulo'),custo=document.getElementById('rf-custo');
+  if(titulo)rewardForm.titulo=titulo.value;
+  if(custo)rewardForm.custo=custo.value;
+}
+function novaRecompensa(){rewardForm={id:null,titulo:'',custo:200,icone:'🎁'};render();}
+function editarRecompensa(id){
+  const r=recompensas.find(x=>x.id===id);
+  rewardForm={id,titulo:r.titulo,custo:r.custo,icone:r.icone};
+  render();document.getElementById('lojinha')?.scrollIntoView({behavior:'smooth'});
+}
+async function salvarRecompensa(){
+  lerRewardForm();
+  const titulo=rewardForm.titulo.trim(),custo=parseInt(rewardForm.custo,10);
+  if(!titulo||!(custo>0)){toast('Preencha o nome e um custo maior que zero.');return;}
+  const dados={titulo,custo,icone:rewardForm.icone,ativa:true};
+  try{
+    if(rewardForm.id){
+      const {error}=await sb.from('tarefas_recompensas').update(dados).eq('id',rewardForm.id);
+      if(error)throw error;
+    }else{
+      const {error}=await sb.from('tarefas_recompensas')
+        .insert({pai_id:user.id,crianca_id:parentChildId,...dados});
+      if(error)throw error;
+    }
+    rewardForm=null;await carregarDados();render();toast('Recompensa salva! 🎁');
+  }catch(e){toast('Não consegui salvar: '+(e.message||e));}
+}
+async function arquivarRecompensa(){
+  if(!confirm('Pausar esta recompensa? Ela sai da lojinha dela, mas o histórico de trocas fica.'))return;
+  const {error}=await sb.from('tarefas_recompensas').update({ativa:false}).eq('id',rewardForm.id);
+  if(error)return toast('Não consegui pausar.');
+  rewardForm=null;await carregarDados();render();toast('Recompensa pausada.');
+}
+async function reativarRecompensa(id){
+  const {error}=await sb.from('tarefas_recompensas').update({ativa:true}).eq('id',id);
+  if(error)return toast('Não consegui reativar.');
+  await carregarDados();render();toast('Recompensa de volta à lojinha!');
+}
+async function adicionarRecompensasExemplo(){
+  if(busy)return;busy=true;
+  try{
+    const linhas=RECOMPENSAS_EXEMPLO.map(r=>({pai_id:user.id,crianca_id:parentChildId,...r}));
+    const {error}=await sb.from('tarefas_recompensas').insert(linhas);
+    if(error)throw error;
+    await carregarDados();render();toast('Recompensas de exemplo adicionadas! 🎁');
+  }catch(e){toast('Não consegui adicionar. Confira a internet.');}
+  finally{busy=false;}
+}
+async function decidirTroca(id,status){
+  if(busy)return;
+  const t=trocas.find(x=>x.id===id);if(!t)return;
+  if(status==='aprovada'&&saldoPontos(t.crianca_id).saldo<t.custo){
+    return toast('Saldo insuficiente para aprovar essa troca.');
+  }
+  busy=true;
+  try{
+    const {data,error}=await sb.from('tarefas_trocas')
+      .update({status,decidida_em:new Date().toISOString()}).eq('id',id).select().single();
+    if(error)throw error;
+    trocas=trocas.map(x=>x.id===id?data:x);
+    toast(status==='aprovada'?'Troca aprovada! 🎁 Pontos descontados do saldo.':'Pedido recusado. Nada foi descontado.');
+    render();
+  }catch(e){toast('Não consegui salvar. Confira a internet.');}
+  finally{busy=false;}
 }
 function formTarefaHtml(){
   const f=taskForm;
