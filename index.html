@@ -107,7 +107,7 @@ input,select{width:100%;margin-top:6px;padding:13px;border-radius:13px;border:1p
 // ============================================================
 const SUPABASE_URL = 'https://djernwqzdqvcchnabvil.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_A7E1RxP2h0DJD72rXE5tSw_ZOM18hX6';
-const APP_VERSION = 'v1.6';
+const APP_VERSION = 'v1.7';
 
 const ICONES = [
 ['📚','Estudar','Estudos'],['📖','Ler livro','Estudos'],['✏️','Lição de casa','Estudos'],['📝','Trabalho escolar','Estudos'],['🎒','Arrumar mochila','Estudos'],['💻','Estudo online','Estudos'],
@@ -839,6 +839,7 @@ function renderPais(){
         <button class="btn small secondary" onclick="reativarTarefa('${t.id}')">Reativar</button></div>`;
       }
     }
+    h+=pontosAutomaticosHtml(selecionada);
     h+=taskForm?formTarefaHtml():`
       <button class="btn block" onclick="novaTarefa()">➕ Nova tarefa</button>
       ${!ativas.length?'<button class="btn secondary block" onclick="adicionarExemplos()">✨ Adicionar tarefas de exemplo</button>':''}`;
@@ -1071,21 +1072,88 @@ async function decidirTroca(id,status){
   }catch(e){toast('Não consegui salvar. Confira a internet.');}
   finally{busy=false;}
 }
+function ritmoMeta(){
+  const v=parseInt(localStorage.getItem('tarefas_ritmo_meta'),10);
+  return v>=60&&v<=95?v:77;
+}
+function calculoPontosAutomaticos(criancaId,ritmo){
+  const hoje=hojeISO(),mes=mesDe(hoje);
+  const crianca=criancaPorId(criancaId);
+  const {meta}=metaMes(crianca,mes);
+  const totalDias=new Date(Date.UTC(Number(mes.slice(0,4)),Number(mes.slice(5,7)),0)).getUTCDate();
+  const ativas=tarefas.filter(t=>t.crianca_id===criancaId&&t.ativa);
+  const itens=ativas.map(t=>{
+    let ocorrencias=0;
+    for(let d=1;d<=totalDias;d++){
+      const data=mes.slice(0,8)+String(d).padStart(2,'0');
+      if((t.dias_semana||[]).includes(diaSemana(data)))ocorrencias++;
+    }
+    return {t,ocorrencias,peso:Math.max(1,t.pontos||10)};
+  });
+  const somaPesos=itens.reduce((a,x)=>a+x.peso*x.ocorrencias,0);
+  const unidade=somaPesos?meta/((ritmo/100)*somaPesos):0;
+  for(const x of itens)x.sugerido=Math.max(1,Math.round(unidade*x.peso));
+  const maximo=itens.reduce((a,x)=>a+x.sugerido*x.ocorrencias,0);
+  return {meta,totalDias,itens,maximo,precisa:maximo?Math.round(meta/maximo*100):0,
+    ocorrencias:itens.reduce((a,x)=>a+x.ocorrencias,0)};
+}
+function pontosAutomaticosHtml(crianca){
+  const ritmo=ritmoMeta();
+  const c=calculoPontosAutomaticos(crianca.id,ritmo);
+  if(!c.itens.length)return '';
+  const valores=[...new Set(c.itens.map(x=>x.sugerido))].sort((a,b)=>a-b);
+  const faixa=valores.length===1?valores[0]+' pts por tarefa':valores[0]+' a '+valores[valores.length-1]+' pts por tarefa';
+  return `<div style="border-top:1px solid var(--border);margin-top:18px;padding-top:14px">
+  <h3>🎯 Pontos automáticos pela meta</h3>
+  <p class="muted">Meta de ${nomeMes(mesDe(hojeISO()))}: <b>${c.meta} pts</b> · ${c.itens.length} tarefas · ${c.ocorrencias} vezes no mês.
+  Tarefa que hoje vale mais continua valendo proporcionalmente mais.</p>
+  <label>Ritmo para bater a meta: <b>${ritmo}%</b> da rotina
+  <input type="range" min="60" max="95" step="1" value="${ritmo}" style="width:100%;accent-color:var(--primary)"
+    onchange="localStorage.setItem('tarefas_ritmo_meta',this.value);render()"></label>
+  <div class="stats">
+    <div class="stat"><b>${faixa}</b><small>valor calculado</small></div>
+    <div class="stat"><b>${c.maximo.toLocaleString('pt-BR')}</b><small>máximo possível no mês</small></div>
+    <div class="stat"><b>${c.precisa}%</b><small>da rotina para bater a meta</small></div>
+    <div class="stat"><b>${c.meta.toLocaleString('pt-BR')}</b><small>meta do mês</small></div>
+  </div>
+  <button class="btn block" onclick="aplicarPontosAutomaticos()">Aplicar pontos automáticos</button>
+  <p class="muted">Só muda o valor das tarefas daqui para frente. Pontos já confirmados não mudam.</p>
+  </div>`;
+}
+async function aplicarPontosAutomaticos(){
+  if(busy)return;
+  const crianca=criancaPorId(parentChildId)||criancas[0];
+  if(!crianca)return;
+  const c=calculoPontosAutomaticos(crianca.id,ritmoMeta());
+  const mudancas=c.itens.filter(x=>x.sugerido!==x.t.pontos);
+  if(!mudancas.length)return toast('Os pontos já estão no valor automático. 🎯');
+  if(!confirm('Aplicar os pontos automáticos em '+mudancas.length+' tarefa(s)?\nMáximo do mês: '+c.maximo+' pts · meta: '+c.meta+' pts ('+c.precisa+'% da rotina).'))return;
+  busy=true;
+  try{
+    for(const x of mudancas){
+      const {error}=await sb.from('tarefas_modelo').update({pontos:x.sugerido}).eq('id',x.t.id);
+      if(error)throw error;
+    }
+    await carregarDados();render();toast('Pontos automáticos aplicados! 🎯');
+  }catch(e){toast('Não consegui aplicar. Confira a internet.');}
+  finally{busy=false;}
+}
 function formTarefaHtml(){
   const f=taskForm;
   const cats=['Todos',...new Set(ICONES.map(i=>i[2]))];
   const lista=ICONES.filter(i=>f.cat==='Todos'||i[2]===f.cat);
   return `<div style="border-top:1px solid var(--border);margin-top:16px;padding-top:6px">
   <h3>${f.id?'Editar tarefa':'Nova tarefa'}</h3>
-  <label>Nome da tarefa<input id="tf-titulo" value="${esc(f.titulo)}" placeholder="Ex.: Arrumar a cama"></label>
+  <label>Ícone da tarefa <span class="muted" style="font-weight:600">(o nome vem automático)</span></label>
+  <div class="chips">${cats.map(c=>`<button type="button" class="chip ${f.cat===c?'on':''}" onclick="taskForm.cat='${c}';lerTaskForm();render()">${c}</button>`).join('')}</div>
+  <div class="grid-icons">${lista.map(i=>`<button type="button" class="pick ${f.icone===i[0]?'on':''}" onclick="escolherIconeTarefa('${i[0]}')"><span>${i[0]}</span><small>${i[1]}</small></button>`).join('')}</div>
+  <label>Nome da tarefa <span class="muted" style="font-weight:600">(opcional ajustar)</span><input id="tf-titulo" value="${esc(f.titulo)}" placeholder="Nome automático do ícone"></label>
   <label>Pontos<input id="tf-pontos" type="number" min="1" value="${esc(f.pontos)}"></label>
+  <p class="muted">Dica: na seção Tarefas, o botão de pontos automáticos divide os pontos pela meta do mês para você.</p>
   <label>Período</label>
   <div class="chips">${PERIODOS.map(([v,n])=>`<button type="button" class="chip ${f.periodo===v?'on':''}" onclick="taskForm.periodo='${v}';lerTaskForm();render()">${n}</button>`).join('')}</div>
   <label>Dias da semana</label>
   <div class="chips">${DIAS.map((d,i)=>`<button type="button" class="chip ${f.dias.includes(i)?'on':''}" onclick="alternarDia(${i})">${d}</button>`).join('')}</div>
-  <label>Ícone da tarefa</label>
-  <div class="chips">${cats.map(c=>`<button type="button" class="chip ${f.cat===c?'on':''}" onclick="taskForm.cat='${c}';lerTaskForm();render()">${c}</button>`).join('')}</div>
-  <div class="grid-icons">${lista.map(i=>`<button type="button" class="pick ${f.icone===i[0]?'on':''}" onclick="taskForm.icone='${i[0]}';lerTaskForm();render()"><span>${i[0]}</span><small>${i[1]}</small></button>`).join('')}</div>
   <div class="switchrow"><input id="tf-timer" type="checkbox" ${f.timer>0?'checked':''} onchange="lerTaskForm();taskForm.timer=this.checked?(taskForm.timer||15):0;render()">
     <span><b>Tem timer (leitura/estudo)</b><br><small class="muted">Ligado: ela aperta o play e a tarefa só marca quando o tempo completar. Desligado: marca com um toque.</small></span></div>
   ${f.timer>0?`<label>Minutos do timer</label>
@@ -1161,7 +1229,7 @@ async function arquivarCrianca(){
   render();toast('Criança arquivada.');
 }
 function novaTarefa(){
-  taskForm={id:null,titulo:'',pontos:10,periodo:'manha',dias:[0,1,2,3,4,5,6],icone:'⭐',cat:'Todos',precisa:true,timer:0};
+  taskForm={id:null,titulo:'Arrumar a cama',pontos:10,periodo:'manha',dias:[0,1,2,3,4,5,6],icone:'🛏️',cat:'Todos',precisa:true,timer:0};
   render();
 }
 function editarTarefa(id){
@@ -1169,6 +1237,15 @@ function editarTarefa(id){
   taskForm={id,titulo:t.titulo,pontos:t.pontos,periodo:t.periodo,dias:[...(t.dias_semana||[])],
     icone:t.icone,cat:'Todos',precisa:t.precisa_confirmacao,timer:t.timer_minutos||0};
   render();document.getElementById('tarefas')?.scrollIntoView({behavior:'smooth'});
+}
+function escolherIconeTarefa(icone){
+  lerTaskForm();
+  const item=ICONES.find(i=>i[0]===icone);
+  const nomeAtual=(taskForm.titulo||'').trim();
+  const nomeAutomatico=!nomeAtual||ICONES.some(i=>i[1]===nomeAtual);
+  taskForm.icone=icone;
+  if(item&&nomeAutomatico)taskForm.titulo=item[1];
+  render();
 }
 function lerTaskForm(){
   const titulo=document.getElementById('tf-titulo'),pontos=document.getElementById('tf-pontos'),conf=document.getElementById('tf-confirma');
@@ -1185,7 +1262,7 @@ function alternarDia(i){
 }
 async function salvarTarefa(){
   lerTaskForm();
-  const titulo=taskForm.titulo.trim(),pontos=parseInt(taskForm.pontos,10);
+  const titulo=taskForm.titulo.trim()||(ICONES.find(i=>i[0]===taskForm.icone)?.[1]||''),pontos=parseInt(taskForm.pontos,10);
   if(!titulo||!(pontos>0)){toast('Preencha o nome e pontos maiores que zero.');return;}
   if(!taskForm.dias.length){toast('Escolha pelo menos um dia da semana.');return;}
   const timer=Math.min(180,Math.max(0,parseInt(taskForm.timer,10)||0));

@@ -1,7 +1,7 @@
-// Tarefas Diárias — service worker v1.6 (botao recomecar do zero)
+// Tarefas Diárias — service worker v1.7 (nome automatico e pontos pela meta)
 // Guarda a "casca" do app para abrir rápido e instalar como PWA.
 // Os dados (tarefas e pontos) vêm do Supabase e precisam de internet nesta v1.
-const CACHE_VERSION = 'tarefas-diarias-v9';
+const CACHE_VERSION = 'tarefas-diarias-v10';
 const ARQUIVOS = [
   './',
   './index.html',
