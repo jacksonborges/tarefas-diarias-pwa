@@ -107,7 +107,7 @@ input,select{width:100%;margin-top:6px;padding:13px;border-radius:13px;border:1p
 // ============================================================
 const SUPABASE_URL = 'https://djernwqzdqvcchnabvil.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_A7E1RxP2h0DJD72rXE5tSw_ZOM18hX6';
-const APP_VERSION = 'v1.5';
+const APP_VERSION = 'v1.5.2';
 
 const ICONES = [
 ['📚','Estudar','Estudos'],['📖','Ler livro','Estudos'],['✏️','Lição de casa','Estudos'],['📝','Trabalho escolar','Estudos'],['🎒','Arrumar mochila','Estudos'],['💻','Estudo online','Estudos'],
@@ -201,7 +201,19 @@ async function carregarDados(){
 let recarregando=null;
 function recarregarSuave(){
   clearTimeout(recarregando);
-  recarregando=setTimeout(async()=>{try{await carregarDados();render();}catch(e){}},350);
+  recarregando=setTimeout(async()=>{
+    const antes=new Map(trocas.map(t=>[t.id,t.status]));
+    try{
+      await carregarDados();render();
+      if(mode==='crianca'){
+        const nova=trocas.find(t=>t.crianca_id===selectedChildId
+          &&antes.get(t.id)==='aguardando'&&t.status!=='aguardando');
+        if(nova)toast(nova.status==='aprovada'
+          ?'🎉 O pai aprovou: '+nova.titulo+'!'
+          :'O pai não aprovou dessa vez: '+nova.titulo);
+      }
+    }catch(e){}
+  },350);
 }
 function assinarRealtime(){
   try{
@@ -209,6 +221,8 @@ function assinarRealtime(){
       .on('postgres_changes',{event:'*',schema:'public',table:'tarefas_conclusoes'},recarregarSuave)
       .on('postgres_changes',{event:'*',schema:'public',table:'tarefas_modelo'},recarregarSuave)
       .on('postgres_changes',{event:'*',schema:'public',table:'tarefas_criancas'},recarregarSuave)
+      .on('postgres_changes',{event:'*',schema:'public',table:'tarefas_trocas'},recarregarSuave)
+      .on('postgres_changes',{event:'*',schema:'public',table:'tarefas_recompensas'},recarregarSuave)
       .subscribe();
   }catch(e){}
 }
@@ -233,6 +247,23 @@ function sequenciaDias(criancaId){
 function tarefasDoDia(criancaId,data){
   const dow=diaSemana(data);
   return tarefas.filter(t=>t.crianca_id===criancaId&&t.ativa&&(t.dias_semana||[]).includes(dow));
+}
+// Data (America/Sao_Paulo) em que um registro foi criado; null se não houver.
+function dataCriacao(registro){
+  if(!registro||!registro.criado_em)return null;
+  const d=new Date(registro.criado_em);
+  if(isNaN(d))return null;
+  return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+}
+// Para calendário e resumo: um dia só cobra as tarefas que já existiam nele.
+// Dia anterior ao cadastro da criança (ou da tarefa) não conta como falta.
+function tarefasEsperadasNoDia(criancaId,data){
+  const inicio=dataCriacao(criancaPorId(criancaId));
+  if(inicio&&data<inicio)return [];
+  return tarefasDoDia(criancaId,data).filter(t=>{
+    const criada=dataCriacao(t);
+    return !criada||criada<=data;
+  });
 }
 function cabecalho(subtitulo,acoes=''){
   return `<div class="top"><div class="brand"><div class="logo"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4.5h6"/><path d="m9 13 2 2 4-4.5"/></svg></div>
@@ -462,7 +493,7 @@ function calendarioHtml(criancaId,semCard){
     const data=mes.slice(0,8)+String(d).padStart(2,'0');
     let cls='',rotulo=d;
     if(data<=hoje){
-      const esperadas=tarefasDoDia(criancaId,data).length;
+      const esperadas=tarefasEsperadasNoDia(criancaId,data).length;
       const feitas=confirmadasNoDia(criancaId,data);
       if(esperadas>0&&feitas>=esperadas){cls='cheio';rotulo='✓';cheios++;}
       else if(feitas>0)cls='parte';
@@ -476,7 +507,7 @@ function calendarioHtml(criancaId,semCard){
   <div class="cal-legenda">
     <span><i style="background:linear-gradient(145deg,#2563eb,#38bdf8)"></i>dia completo</span>
     <span><i style="background:#dbeafe"></i>fez parte</span>
-    <span><i style="background:#f2f6fc;border:1px solid #dbe7f5"></i>ainda vem</span>
+    <span><i style="background:#f2f6fc;border:1px solid #dbe7f5"></i>ainda sem carimbo</span>
   </div></div>`;
 }
 function resumoSemanalHtml(crianca){
@@ -485,35 +516,41 @@ function resumoSemanalHtml(crianca){
   const anteriores7=Array.from({length:7},(_,i)=>somarDias(hoje,i-13));
   const conta=dias=>{
     let esperadas=0,feitas=0;
-    for(const d of dias){esperadas+=tarefasDoDia(crianca.id,d).length;feitas+=Math.min(confirmadasNoDia(crianca.id,d),tarefasDoDia(crianca.id,d).length);}
+    for(const d of dias){const esp=tarefasEsperadasNoDia(crianca.id,d).length;esperadas+=esp;feitas+=Math.min(confirmadasNoDia(crianca.id,d),esp);}
     return{esperadas,feitas,pct:esperadas?Math.round(feitas/esperadas*100):0};
   };
   const atual=conta(ultimos7),anterior=conta(anteriores7);
   const diff=atual.pct-anterior.pct;
   let melhor=null;
   for(const d of ultimos7){
-    const esp=tarefasDoDia(crianca.id,d).length,fei=confirmadasNoDia(crianca.id,d);
+    const esp=tarefasEsperadasNoDia(crianca.id,d).length,fei=Math.min(confirmadasNoDia(crianca.id,d),esp);
     const pct=esp?fei/esp:0;
     if(esp&&(!melhor||pct>melhor.pct))melhor={d,pct,fei,esp};
   }
   const pendentes={};
   for(const d of ultimos7){
     const confirmadas=new Set(conclusoes.filter(c=>c.crianca_id===crianca.id&&c.status==='confirmada'&&c.data===d).map(c=>c.tarefa_id));
-    for(const t of tarefasDoDia(crianca.id,d))if(!confirmadas.has(t.id))pendentes[t.id]=(pendentes[t.id]||0)+1;
+    for(const t of tarefasEsperadasNoDia(crianca.id,d))if(!confirmadas.has(t.id))pendentes[t.id]=(pendentes[t.id]||0)+1;
   }
   const piorId=Object.keys(pendentes).sort((a,b)=>pendentes[b]-pendentes[a])[0];
   const pior=piorId?tarefaPorId(piorId):null;
   const mes=mesDe(hoje),{meta}=metaMes(crianca,mes),pts=pontosMes(crianca.id,mes);
-  const diaDoMes=Number(hoje.slice(8,10));
   const totalDias=new Date(Date.UTC(Number(mes.slice(0,4)),Number(mes.slice(5,7)),0)).getUTCDate();
-  const projecao=diaDoMes?Math.round(pts/diaDoMes*totalDias):pts;
+  // Projeção pelo ritmo desde o cadastro (ou desde o dia 1, se ela já existia):
+  // dividir pelos dias do mês puniria quem começou no meio do mês.
+  const inicio=dataCriacao(crianca);
+  const primeiroDiaContado=(inicio&&inicio>mes)?inicio:mes;
+  const diasContados=Math.max(1,Math.round((dataDeISO(hoje)-dataDeISO(primeiroDiaContado))/86400000)+1);
+  const projecao=Math.round(pts/diasContados*totalDias);
   const nomeDia=d=>dataDeISO(d).toLocaleDateString('pt-BR',{weekday:'long',timeZone:'UTC'});
-  return `<h3>📊 Resumo dos últimos 7 dias</h3>
+  const desdeCadastro=(inicio&&inicio>ultimos7[0])
+    ?`<p class="muted">Contando desde o cadastro dela, em ${inicio.slice(8,10)}/${inicio.slice(5,7)} — os dias anteriores não entram na conta.</p>`:'';
+  return `<h3>📊 Resumo dos últimos 7 dias</h3>${desdeCadastro}
   <div class="stats">
     <div class="stat"><b>${atual.pct}%</b><small>das tarefas confirmadas (${atual.feitas} de ${atual.esperadas})</small></div>
     <div class="stat"><b>${melhor?nomeDia(melhor.d):'—'}</b><small>melhor dia${melhor?' · '+melhor.fei+' de '+melhor.esp+' tarefas':''}</small></div>
     <div class="stat"><b>${pior?esc(pior.icone)+' '+esc(pior.titulo):'Nenhuma 🎉'}</b><small>${pior?'o que mais ficou pendente ('+pendentes[piorId]+'x)':'tudo confirmado na semana'}</small></div>
-    <div class="stat"><b>${diff>0?'+':''}${diff}%</b><small>comparado aos 7 dias anteriores (${anterior.pct}%)</small></div>
+    <div class="stat"><b>${anterior.esperadas?(diff>0?'+':'')+diff+'%':'—'}</b><small>${anterior.esperadas?'comparado aos 7 dias anteriores ('+anterior.pct+'%)':'ainda sem semana anterior para comparar'}</small></div>
   </div>
   <p class="muted" style="margin-top:12px">Meta do mês: <b>${pts} de ${meta} pts</b> · no ritmo atual, fecha perto de <b>${projecao} pts</b>.</p>`;
 }
@@ -540,6 +577,15 @@ function lojinhaHtml(criancaId){
       ${pedido?'<span class="badge b-wait">⏳ Aguardando o pai</span>'
         :disponivel>=r.custo?`<button class="btn small" onclick="pedirTroca('${r.id}')">Trocar</button>`
         :`<button class="btn small secondary" disabled>Faltam ${r.custo-disponivel}</button>`}</div>`;
+  }
+  const historico=trocas.filter(t=>t.crianca_id===criancaId&&t.status!=='aguardando').slice(0,3);
+  if(historico.length){
+    h+='<h3 style="margin-top:18px">Suas últimas trocas</h3>';
+    for(const t of historico){
+      h+=`<div class="row"><span class="ico">${esc(t.icone)}</span>
+        <span class="tt"><b>${esc(t.titulo)}</b><small>${t.custo} pontos</small></span>
+        <span class="badge ${t.status==='aprovada'?'b-ok':'b-pend'}">${t.status==='aprovada'?'🎉 O pai aprovou!':'Não foi dessa vez'}</span></div>`;
+    }
   }
   return h+'</div>';
 }
