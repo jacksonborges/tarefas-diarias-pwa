@@ -107,7 +107,7 @@ input,select{width:100%;margin-top:6px;padding:13px;border-radius:13px;border:1p
 // ============================================================
 const SUPABASE_URL = 'https://djernwqzdqvcchnabvil.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_A7E1RxP2h0DJD72rXE5tSw_ZOM18hX6';
-const APP_VERSION = 'v1.5.2';
+const APP_VERSION = 'v1.6';
 
 const ICONES = [
 ['📚','Estudar','Estudos'],['📖','Ler livro','Estudos'],['✏️','Lição de casa','Estudos'],['📝','Trabalho escolar','Estudos'],['🎒','Arrumar mochila','Estudos'],['💻','Estudo online','Estudos'],
@@ -940,9 +940,39 @@ function renderPais(){
   <button class="btn block" onclick="ativarModoFixo()">${criancaFixa()?'Atualizar criança fixa':'Ativar modo criança fixo'}</button>
   ${criancaFixa()?'<button class="btn secondary block" onclick="desativarModoFixo()">Desativar neste aparelho</button>':''}`:''}
   <button class="btn secondary block" onclick="trocarPinPais()">🔐 Trocar o PIN dos pais</button>
+  ${selecionada?`<h3 style="margin-top:22px">🔄 Recomeçar do zero</h3>
+  <p class="muted">Apaga os testes de <b>${esc(selecionada.nome)}</b>: pontos, carimbos do calendário, saldo e trocas da lojinha e histórico de meses.
+  <b>Mantém</b> o cadastro dela, o PIN dela, o seu PIN, as tarefas cadastradas, as recompensas e todas as regras (virada automática do mês, cancelar, “Não fez” e saldo acumulando).
+  Não tem como desfazer.</p>
+  <button class="btn danger block" onclick="recomecarDoZero()">🔄 Recomeçar do zero para ${esc(selecionada.nome)}</button>`:''}
   ${installPrompt?'<button class="btn block" onclick="instalarApp()">📲 Instalar o aplicativo</button>':''}
   <button class="btn danger block" onclick="sair()">Sair da conta</button></div>`;
   $app.innerHTML=h;
+}
+async function recomecarDoZero(){
+  if(busy)return;
+  const c=criancaPorId(parentChildId)||criancas[0];
+  if(!c)return;
+  const digitado=prompt('Isso apaga pontos, carimbos, saldo, trocas e histórico de '+c.nome+', mantendo cadastro, PINs, tarefas e recompensas. Não tem volta.\n\nDigite RECOMEÇAR para confirmar:');
+  if(!digitado||digitado.trim().toUpperCase()!=='RECOMEÇAR'){
+    if(digitado!==null)toast('Cancelado: a palavra não confere.');
+    return;
+  }
+  busy=true;
+  try{
+    for(const tabela of ['tarefas_trocas','tarefas_conclusoes','tarefas_metas_mensais']){
+      const {error}=await sb.from(tabela).delete().eq('crianca_id',c.id);
+      if(error)throw error;
+    }
+    for(let i=localStorage.length-1;i>=0;i--){
+      const chave=localStorage.key(i);
+      if(chave&&chave.startsWith('tarefas_timer_'))localStorage.removeItem(chave);
+    }
+    await carregarDados();
+    render();
+    toast('Pronto! '+c.nome+' recomeçou do zero. 🌱');
+  }catch(e){toast('Não consegui recomeçar. Confira a internet e tente de novo.');}
+  finally{busy=false;}
 }
 function formCriancaHtml(){
   const f=childForm;
