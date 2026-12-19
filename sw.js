@@ -1,7 +1,7 @@
-// Tarefas Diárias — service worker v1.1 (modo criança fixo com PIN direto)
+// Tarefas Diárias — service worker v1.2 (visual azul moderno)
 // Guarda a "casca" do app para abrir rápido e instalar como PWA.
 // Os dados (tarefas e pontos) vêm do Supabase e precisam de internet nesta v1.
-const CACHE_VERSION = 'tarefas-diarias-v2';
+const CACHE_VERSION = 'tarefas-diarias-v3';
 const ARQUIVOS = [
   './',
   './index.html',
